@@ -25,16 +25,18 @@ checks `equiv stacorners stawire power antenna maxwidth gdscmp`. On Actions, RTL
 ## 3. CPU16-specific settings (`flow/env.sh`)
 | Variable | Default | Meaning |
 |---|---|---|
-| `FRAME_MM` | `4` | SCL pad frame: `3` = 3 mm × 3 mm, `4` = 4 mm × 4 mm |
-| `DIE_AREA` | `0 0 3380 3380` (4 mm) / `0 0 2380 2380` (3 mm) | core block = frame opening − 10 µm |
+| `FRAME_MM` | `5` | SCL pad frame: `3`, `4` or `5` mm square (5 mm = largest SCL frame, 44 signal slots) |
+| `DIE_AREA` | `0 0 4380 4380` (5 mm) / `0 0 3380 3380` (4 mm) / `0 0 2380 2380` (3 mm) | core block = frame opening − 10 µm |
 | `CORE_AREA` | `110 80 3270 3300` / `110 80 2270 2300` | x margin 110 µm keeps the PDN rings inside the block |
 | `PL_TARGET_DENSITY` | `0.60` | must exceed the placed utilisation |
 | `CLOCK_PERIOD` | `100` ns | 10 MHz target |
 | `CHIP_TOP` | `CPUCHIP` | chip top cell; becomes the silicon number at tape-out |
 | `RTL_FILES` | `rtl/cpu16_core.v` | |
 
-Why 4 mm: the pipelined core (~2600 cells, ~360 flip-flops) is about twice the PWM design, and with only
-two routing layers (metal1/metal2) routing space, not cell area, is the limit.
+Why 5 mm: the pipelined core (~2600 cells, ~360 flip-flops) is about twice the PWM design, and with only
+two routing layers (metal1/metal2) routing space, not cell area, is the limit. On the 4 mm core the detailed
+router stalled at ~22 000 violations (TUNING_LOG #20); the 5 mm core has ~1.7× the area and is run at
+`PL_TARGET_DENSITY=0.35`.
 
 ## 4. Watching a run (live progress)
 Flows are never run quietly.
