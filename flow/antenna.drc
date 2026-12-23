@@ -1,0 +1,40 @@
+# antenna.drc -- ANTENNA ESTIMATE for SCL CP8D (our deck; the kit ships NO antenna rules, gap G-01).
+# It cannot pass/fail against SCL limits (none published). It reports, per etch step, how many gates
+# would see a conductor/gate area ratio above each value of a ladder. Nets that touch source/drain
+# diffusion at that step are treated as discharged (diode) and skipped.
+# usage: klayout -b -r antenna.drc -rd input=<gds> -rd top_cell=<cell> -rd report=<lyrdb>
+source($input, $top_cell)
+report("CP8D antenna estimate (no SCL limits; ratio ladder)", $report)
+deep
+
+diff = input(2, 0)
+poly = input(4, 0)
+cont = input(7, 0)
+m1   = input(8, 0)
+via  = input(9, 0)
+m2   = input(10, 0)
+gate = poly & diff
+sd   = diff - poly
+ladder = [50, 100, 200, 400, 1000]
+
+# step 1: poly etch (gate + its poly)
+connect(gate, poly)
+ladder.each { |r| antenna_check(gate, poly, r).output("poly_ratio_gt_%04d" % r, "poly/gate area > #{r}") }
+clear_connections
+
+# step 2: metal1 etch (metal2 not yet there)
+connect(gate, poly)
+connect(poly, cont)
+connect(cont, m1)
+connect(cont, sd)
+ladder.each { |r| antenna_check(gate, m1, r, sd).output("m1_ratio_gt_%04d" % r, "metal1/gate area > #{r}, no diffusion on net") }
+clear_connections
+
+# step 3: metal2 etch (complete net)
+connect(gate, poly)
+connect(poly, cont)
+connect(cont, m1)
+connect(cont, sd)
+connect(m1, via)
+connect(via, m2)
+ladder.each { |r| antenna_check(gate, m2, r, sd).output("m2_ratio_gt_%04d" % r, "metal2/gate area > #{r}, no diffusion on net") }

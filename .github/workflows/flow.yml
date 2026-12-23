@@ -1,0 +1,170 @@
+name: SCL CP8D flow
+# Runs in the PUBLIC repo (free minutes). The licensed kit + flow live in the PRIVATE repo,
+# fetched at runtime with KIT_PAT; the PDK is a clone of SCL_0.8-um-PDK mounted at /kit (SCL_KIT). All kit-derived outputs are pushed to the PRIVATE repo only.
+# Public log shows stage banners + PASS/FAIL only. No artifacts are uploaded.
+on:
+  workflow_dispatch:
+    inputs:
+      stages:
+        description: "stages (sim synth fp pdn place cts route sta gds drc lvs frame chip chipdrc chiplvs shots tapeout; host-only: gls drc030; extra checks: equiv stacorners power antenna maxwidth)"
+        default: "sim synth fp pdn place cts route sta gds drc lvs chip chipdrc chiplvs shots tapeout"
+      tag:
+        description: "run tag (private repo runs/<tag>)"
+        default: "RUN"
+      extra_env:
+        description: "extra env, e.g. SILICON_NO=OS0012 SN_GDS=echip-portal/OS0012.gds"
+        default: ""
+permissions:
+  contents: read
+  actions: write          # archive (download) + delete earlier runs of this public repo
+concurrency: flow
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout public sources (flow, rtl, tb = the code that runs)
+        uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Fetch private design + kit
+        env:
+          KIT_PAT: ${{ secrets.KIT_PAT }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/scl-i2c-pwm-controller-private.git" w
+          echo "fetched private repo"
+          # the public repo is the source of truth for the code; private keeps portal files + results
+          for d in flow rtl tb; do rm -rf w/$d; cp -r src/$d w/$d; done
+          echo "sources: public @ $(git -C src rev-parse --short HEAD)"
+          # licensed kit: clone the PDK repo itself (sparse: CP8D digital kit + pad frames only)
+          git clone -q --depth 1 --filter=blob:none --sparse "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/SCL_0.8-um-PDK.git" kit
+          git -C kit sparse-checkout set SCL_CP8D_PDK_v1/digital_cp8d/my_dtech_cp8d/Open_Source_SCL_0.8micron_PDK_digital SCL_CP8D_PDK_v1/PadFrame_cp8d/Padframe_database
+          echo "fetched PDK repo @ $(git -C kit rev-parse --short HEAD)"
+      - name: RTL simulation (Icarus, host)
+        if: contains(inputs.stages, 'sim')
+        working-directory: w
+        run: |
+          mkdir -p runs/${{ inputs.tag }}/logs
+          sudo apt-get install -y -qq iverilog > /dev/null 2>&1
+          iverilog -V 2>&1 | head -1 > runs/${{ inputs.tag }}/logs/sim.log
+          eval "${{ inputs.extra_env }}"; RTL=${RTL_FILES:-rtl/i2c_slave.v rtl/pwm_ctrl_core.v}; L=runs/${{ inputs.tag }}/logs
+          echo "RTL: $RTL" >> $L/sim.log
+          iverilog -g2005 -o /tmp/tb tb/tb_pwm_ctrl.v $RTL >> $L/sim.log 2>&1 && vvp /tmp/tb >> $L/sim.log 2>&1
+          grep -E "^RESULT|ALL TESTS PASSED|FAIL" $L/sim.log | tail -3
+          grep -q "ALL TESTS PASSED" $L/sim.log
+          if [[ "$RTL" == *rtl/v2/* ]]; then
+            sed 's/\bpwm_ctrl_core\b/pwm_ctrl_core_v1/;s/\bdeadtime_gen\b/deadtime_gen_v1/g' rtl/pwm_ctrl_core.v > /tmp/v1.v
+            sed 's/\bpwm_ctrl_core\b/pwm_ctrl_core_v2/;s/\bdeadtime_gen\b/deadtime_gen_v2/g' rtl/v2/pwm_ctrl_core.v > /tmp/v2.v
+            iverilog -g2005 -o /tmp/ls tb/tb_pwm_ctrl.v flow/lockstep_wrap.v /tmp/v1.v /tmp/v2.v rtl/i2c_slave.v > $L/lockstep.log 2>&1 && vvp /tmp/ls >> $L/lockstep.log 2>&1
+            echo "lockstep: $(grep -c 'LOCKSTEP MISMATCH' $L/lockstep.log) mismatches, $(grep -c 'LOCKSTEP ARMED' $L/lockstep.log) armed, $(grep -c 'ALL TESTS PASSED' $L/lockstep.log) tb pass"
+            grep -q "LOCKSTEP ARMED" $L/lockstep.log && ! grep -q "LOCKSTEP MISMATCH" $L/lockstep.log && grep -q "ALL TESTS PASSED" $L/lockstep.log
+          fi
+      - name: Pull OpenLane v1.0.2 image
+        run: docker pull -q ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64
+      - name: Run flow (quiet)
+        working-directory: w
+        run: |
+          mkdir -p runs/${{ inputs.tag }}
+          set +e
+          docker run --rm -u $(id -u):$(id -g) -v "$PWD":/work -v "$GITHUB_WORKSPACE/kit":/kit:ro -e SCL_KIT=/kit -w /work \
+            -e STAGES="${{ inputs.stages }}" -e RUN_DIR=/work/runs/${{ inputs.tag }} \
+            ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64 \
+            bash -c "${{ inputs.extra_env }} bash flow/run_flow.sh" > runs/${{ inputs.tag }}/console.log 2>&1
+          rc=$?
+          grep -E '^=+ [a-z]+ =+$|^FLOW (DONE|FAILED)' runs/${{ inputs.tag }}/console.log || true
+          echo "flow exit $rc"
+          echo "$rc" > runs/${{ inputs.tag }}/exit_code
+      - name: Gate-level simulation of the routed netlist (Icarus, host)
+        if: contains(inputs.stages, 'gls')
+        timeout-minutes: 90
+        working-directory: w
+        run: |
+          W=$PWD; T=runs/${{ inputs.tag }}; R=$T/results/routing; mkdir -p $T/logs $T/reports
+          [ -f $R/pwm_ctrl_rt_sim.v ] || { echo "no routed netlist in $R"; exit 1; }
+          command -v iverilog > /dev/null || sudo apt-get install -y -qq iverilog > /dev/null 2>&1
+          CELLS=$(find $GITHUB_WORKSPACE/kit -path '*digital_cp8d/verilog/cp8d.v' | head -1)
+          G=/tmp/gls; rm -rf $G; mkdir -p $G
+          sed 's/^module pwm_ctrl_core (/module pwm_ctrl_core_gate (/' $R/pwm_ctrl_rt_sim.v > $G/gate.v
+          S=$T/reports/gls_summary.txt; echo "GATE-LEVEL SIMULATION -- tb/tb_pwm_ctrl.v on results/routing/pwm_ctrl_rt_sim.v + kit cp8d.v ($(iverilog -V 2>&1 | head -1))" > $S
+          bad=0
+          gls() { m=$1; sdf=$2; shift 2
+            if [ -n "$sdf" ]; then [ -f $R/$sdf ] || { echo "$m: SKIPPED ($sdf missing)" | tee -a $S; return; }; cp $R/$sdf $G/gls.sdf; fi
+            ( cd $G && iverilog -g2005 "$@" -o $m.vvp $CELLS gate.v $W/flow/gls_wrap.v $W/tb/tb_pwm_ctrl.v > $m.log 2>&1 && timeout 3000 vvp $m.vvp >> $m.log 2>&1 )
+            cp $G/$m.log $T/logs/gls_$m.log
+            if grep -q "ALL TESTS PASSED" $G/$m.log; then r=PASS; else r=FAIL; bad=1; fi
+            echo "$m: $r  $(grep -E '^RESULT' $G/$m.log | tail -1)  sdf=${sdf:-none}  $(grep -ciE 'sdf.*(warn|error)' $G/$m.log) sdf warnings" | tee -a $S; }
+          gls zero_delay "" -Dfunctional
+          gls sdf_typ pwm_ctrl_rt.sdf -gspecify -DSDF_FILE
+          gls sdf_min pwm_ctrl_rt_min.sdf -gspecify -DSDF_FILE
+          gls sdf_max pwm_ctrl_rt_max.sdf -gspecify -DSDF_FILE
+          [ $bad = 0 ] || { echo "GLS: at least one mode failed"; exit 1; }
+      - name: DRC with KLayout 0.30.x (host) on the submission GDS
+        if: contains(inputs.stages, 'drc030')
+        working-directory: w
+        run: |
+          T=runs/${{ inputs.tag }}/drc030; mkdir -p $T
+          . /etc/os-release; echo "host OS      : $PRETTY_NAME" | tee $T/host.txt
+          ok=""
+          for v in 0.30.5 0.30.6 0.30.7 0.30.4 0.30.3 0.30.2 0.30.1 0.30.0; do
+            curl -fsSL -o kl.deb "https://www.klayout.org/downloads/Ubuntu-24/klayout_${v}-1_amd64.deb" && { ok=$v; break; }
+          done
+          [ -n "$ok" ] || { echo "no KLayout 0.30 Ubuntu-24 package found"; exit 1; }
+          echo "container    : ubuntu:24.04, klayout_${ok}-1_amd64.deb from klayout.org" | tee -a $T/host.txt
+          cp $(find $GITHUB_WORKSPACE/kit -name cp8d_drc.drc | head -1) deck.drc
+          echo "deck md5     : $(md5sum deck.drc | cut -d' ' -f1)" >> $T/host.txt
+          cat > drc030.sh <<'EOF'
+          set -e
+          apt-get update -qq > /dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./kl.deb > /dev/null 2>&1
+          echo "tool         : $(klayout -v)" >> $T/host.txt
+          for g in submission/*/*.gds; do
+            b=$(basename $g .gds); top=${b%%_*}
+            echo "gds md5      : $(md5sum $g | cut -d' ' -f1)  $b.gds" >> $T/host.txt
+            set +e; klayout -b -r deck.drc -rd input=/w/$g -rd top_cell=$top -rd report1=/w/$T/${b}_drc.lyrdb > $T/${b}_drc.log 2>&1; echo "exit $?" >> $T/${b}_drc.log; set -e
+          done
+          EOF
+          docker run --rm -v "$PWD":/w -w /w -e T=$T ubuntu:24.04 bash drc030.sh
+          sudo chown -R $(id -u):$(id -g) $T; rm -f kl.deb deck.drc drc030.sh
+          cat $T/host.txt
+          for r in $T/*_drc.lyrdb; do
+            python3 flow/drc_summary.py $r > ${r%.lyrdb}_summary.txt 2>&1
+            echo "$(basename $r): $(head -1 ${r%.lyrdb}_summary.txt)"
+          done
+      - name: Design deck (.pptx) for the tape-out upload
+        if: always()
+        working-directory: w
+        run: |
+          T=runs/${{ inputs.tag }}
+          [ -d $T/tapeout ] && [ -d $T/images ] || { echo "no tapeout/images, skipped"; exit 0; }
+          pip install -q python-pptx > /dev/null 2>&1
+          SN=$(ls $T/tapeout/*.gds | head -1 | xargs -n1 basename | cut -d_ -f1)
+          B=$(ls $T/tapeout/*.gds | head -1 | xargs -n1 basename | sed 's/\.gds$//')
+          python3 flow/make_ppt.py $T/images $T/tapeout/${B}_presentation.pptx $SN
+      - name: Archive + delete earlier public runs (complete logs go to the private repo)
+        if: always()
+        working-directory: w
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p runs/_actions
+          for id in $(gh api "repos/${{ github.repository }}/actions/runs?status=completed&per_page=100" --jq '.workflow_runs[].id'); do
+            [ "$id" = "${{ github.run_id }}" ] && continue
+            gh api "repos/${{ github.repository }}/actions/runs/$id" > runs/_actions/$id.json
+            gh api "repos/${{ github.repository }}/actions/runs/$id/jobs" > runs/_actions/$id.jobs.json
+            if gh api "repos/${{ github.repository }}/actions/runs/$id/logs" > runs/_actions/$id.logs.zip; then
+              gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" && echo "archived + deleted run $id"
+            else
+              rm -f runs/_actions/$id.logs.zip; echo "run $id: logs unavailable, kept"
+            fi
+          done
+          git add -f runs/_actions || true
+      - name: Push results to private repo
+        if: always()
+        working-directory: w
+        run: |
+          git config user.name "scl-flow-bot"
+          git config user.email "scl-flow-bot@users.noreply.github.com"
+          git add -f runs/${{ inputs.tag }}
+          git commit -q -m "flow ${{ inputs.tag }}: ${{ inputs.stages }} (public run ${{ github.run_id }}, src $(git -C ../src rev-parse --short HEAD))" || exit 0
+          git checkout -q -- . ; git clean -qfd -- flow rtl tb   # drop the overlay before rebasing
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          echo "pushed"

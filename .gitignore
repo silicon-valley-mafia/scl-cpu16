@@ -1,0 +1,19 @@
+# run outputs and anything PDK-derived stay out of this public repo
+runs/
+*.gds
+*.gds.gz
+*.oas
+*.lef
+*.lib
+*.lyp
+*.lydrc
+*.lylvs
+*.drc
+!flow/antenna.drc
+*.lvs
+*.vcd
+SCL_CP8D_PDK_v1/
+open_pdks/
+my_dtech_cp8d/
+echip-portal/
+cadence/work/
