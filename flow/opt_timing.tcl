@@ -45,6 +45,11 @@ if {[info exists ::env(OPT_SETUP_MARGIN)] && $::env(OPT_SETUP_MARGIN) > 0} {
     puts "OPT: after repair_timing -setup -setup_margin $::env(OPT_SETUP_MARGIN) (signoff SDC)"
     report_worst_slack -max
 }
+# to7: with WIRE_RC=on the hold repair saw extra wire delay and skipped real min-corner violations.
+# Hold is a short-path problem -> repair it on the zero model that signoff (SPEF) uses.
+set WIRE_FOR_TIMING 0
+source $::env(DESIGN_DIR)/flow/wire_rc.tcl
+estimate_parasitics -placement
 if {[info exists OPT_HOLD] && $OPT_HOLD} {
     # OPT_HOLD_MARGIN (ns, default 0): repair runs on the typ library; the min corner is faster, so keep extra hold margin
     repair_timing -hold -hold_margin [expr {[info exists ::env(OPT_HOLD_MARGIN)] ? $::env(OPT_HOLD_MARGIN) : 0}]
