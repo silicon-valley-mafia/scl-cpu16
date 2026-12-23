@@ -54,10 +54,19 @@ export DESIGN_TOP_CELL_NAME=${DESIGN_TOP_CELL_NAME:-cpu16_core}
 export RUN_DIR=${RUN_DIR:-$PWD/runs/RUN}
 export CLOCK_PERIOD=100          # ns (10 MHz target)
 export PLACE_SITE=CORE
-export PL_TARGET_DENSITY=${PL_TARGET_DENSITY:-0.50}   # min legal ~0.47 at this die; low = spread for 2-layer routing
-# core block: sits inside the 3 mm frame opening (304.9 .. 2695.1)
-export DIE_AREA="${DIE_AREA:-0 0 2380 2380}"     # opening is 2390.2 um
-export CORE_AREA="${CORE_AREA:-110 80 2270 2300}"   # x margin 110 keeps the pdn rings inside the 2380 die (80 put VDD at x=-26)
+export PL_TARGET_DENSITY=${PL_TARGET_DENSITY:-0.60}   # must exceed placed utilisation (~48% for CPU16 v1.0 on the 4 mm core)
+# pad frame: FRAME_MM=3 (frame3mmx3mm, opening 304.9..2695.1) or 4 (frame4mmx4mm, opening 304.9..3695.1)
+export FRAME_MM="${FRAME_MM:-4}"
+export FRAME_GDS="$PADFRAME/pad_frame_gds/frame${FRAME_MM}mmx${FRAME_MM}mm.gds"
+export CHIP_DIE_UM=$((FRAME_MM * 1000))
+# core block: sits inside the frame opening; die = opening - 10 um, same margins at both sizes
+if [ "$FRAME_MM" = 3 ]; then
+  export DIE_AREA="${DIE_AREA:-0 0 2380 2380}"       # opening is 2390.2 um
+  export CORE_AREA="${CORE_AREA:-110 80 2270 2300}"  # x margin 110 keeps the pdn rings inside the die (80 put VDD at x=-26)
+else
+  export DIE_AREA="${DIE_AREA:-0 0 3380 3380}"       # opening is 3390.2 um
+  export CORE_AREA="${CORE_AREA:-110 80 3270 3300}"
+fi
 export CHIP_OFFSET="${CHIP_OFFSET:-310 310}"          # core block origin inside the 3 mm frame opening
 export CHIP_TOP="${CHIP_TOP:-CPUCHIP}"               # becomes the silicon number (e.g. OS00xx) at tape-out
 export RTL_FILES="${RTL_FILES:-rtl/cpu16_core.v}"

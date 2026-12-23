@@ -1,4 +1,4 @@
-# chip.py -- assemble the 3 mm chip: SCL frame3mmx3mm + digital pad swaps + core block + straps
+# chip.py -- assemble the chip: SCL frame (3 or 4 mm, -rd frame_mm=) + digital pad swaps + core block + straps
 # klayout -b -r flow/chip.py -rd frame_gds= -rd pad_gds= -rd pad_lef= -rd pad_cdl= -rd core_gds= -rd core_def=
 #         -rd core_cdl= -rd out_gds= -rd out_cdl= -rd top= -rd ox= -rd oy=
 # Library pad cells are instanced unmodified from io_pad_cp8d.gds; only the frame's top level is rebuilt.
@@ -7,22 +7,35 @@ import pya, re, os, sys, math
 V = {k: globals()[k] for k in ("frame_gds", "pad_gds", "pad_lef", "pad_cdl", "core_gds", "core_def",
                                 "core_cdl", "out_gds", "out_cdl", "top", "ox", "oy")}
 OX, OY = float(V["ox"]), float(V["oy"])
+FMM = int(globals().get("frame_mm", "3") or 3)        # 3 = frame3mmx3mm (PWM chip), 4 = frame4mmx4mm
 M1, VIA, M2 = (8, 0), (9, 0), (10, 0)
 M1T, M2T = (8, 7), (10, 7)
 
-# ---------------------------------------------------------------- slot map (frame3mmx3mm, measured)
-SLOT = {(350.95, 304.9): 1, (700.95, 304.9): 2, (1050.95, 304.9): 3, (1400.95, 304.9): 4,
+# ---------------------------------------------------------------- slot map
+# 3 mm: measured table (kept verbatim, it is what the PWM chip taped out with).
+# 4 mm: built from the frame's own instances (signal pads only; PV* = power), numbered counter-clockwise from
+#       the bottom-left exactly like the 3 mm table: bottom x asc, right y asc, top x desc, left y desc.
+SLOT3 = {(350.95, 304.9): 1, (700.95, 304.9): 2, (1050.95, 304.9): 3, (1400.95, 304.9): 4,
         (1750.95, 304.9): 5, (2100.95, 304.9): 6, (2450.95, 304.9): 7,
         (2695.1, 350.95): 8, (2695.1, 700.95): 9, (2695.1, 1400.95): 10, (2695.1, 2305.8): 11, (2695.1, 2655.8): 12,
         (2450.95, 2695.1): 13, (2100.95, 2695.1): 14, (1750.95, 2695.1): 15, (1400.95, 2695.1): 16,
         (1050.95, 2695.1): 17, (700.95, 2695.1): 18, (350.95, 2695.1): 19,
         (304.9, 2655.8): 20, (304.9, 2305.8): 21, (304.9, 1400.95): 22, (304.9, 700.95): 23, (304.9, 350.95): 24}
 # PAD -> (cell, {pad pin: core net}); core net names are the core block's port names
-SWAP = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "spi_miso"}),
+SWAP3 = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "spi_miso"}),
         4: ("BPT101", {"CORE1": "gio_in", "IO": "gio_oen", "CORE": "gio_oen"}),
         5: ("IPSH00", {"OUT1": "boot_hold"}), 6: ("IPSH00", {"OUT1": "gpi0"}),
         19: ("OTPD02", {"IN1": "spi_sck"}), 18: ("OTPD02", {"IN1": "spi_cs_n"}), 17: ("OTPD02", {"IN1": "spi_mosi"}),
         16: ("OTPD02", {"IN1": "halted"}), 15: ("OTPD02", {"IN1": "gpo"}), 14: ("IPSH00", {"OUT1": "gpi1"})}
+# 4 mm: bottom slots 1..8 at x 350.95 700.95 1050.95 1750.95 2100.95 2800.95 3150.95 3500.95,
+#       top slots 17..24 at x 3500.95 ... 350.95 (24 = x 350.95)
+SWAP4 = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "spi_miso"}),
+        4: ("BPT101", {"CORE1": "gio_in", "IO": "gio_oen", "CORE": "gio_oen"}),
+        5: ("IPSH00", {"OUT1": "boot_hold"}), 6: ("IPSH00", {"OUT1": "gpi0"}),
+        24: ("OTPD02", {"IN1": "spi_sck"}), 23: ("OTPD02", {"IN1": "spi_cs_n"}), 22: ("OTPD02", {"IN1": "spi_mosi"}),
+        21: ("OTPD02", {"IN1": "halted"}), 20: ("OTPD02", {"IN1": "gpo"}), 19: ("IPSH00", {"OUT1": "gpi1"})}
+SWAP = SWAP3 if FMM == 3 else SWAP4
+edge_lo, edge_hi = 304.9, FMM * 1000 - 304.9
 
 def key(t):
     return (round(t.disp.x, 2), round(t.disp.y, 2))
@@ -79,6 +92,22 @@ ly = pya.Layout(); ly.read(V["pad_gds"])                  # all library pad cell
 ly.dbu = 0.001
 fr = pya.Layout(); fr.read(V["frame_gds"])
 ftop = fr.top_cell()
+if FMM == 3:
+    SLOT = SLOT3
+else:
+    sig = [key(inst.dcplx_trans) for inst in ftop.each_inst()
+           if not inst.cell.name.startswith(("PV", "OS_SCL_logo", "CORNER"))]
+    near = lambda a, b: abs(a - b) < 0.05
+    order = (sorted([k for k in sig if near(k[1], edge_lo)], key=lambda k: k[0]) +
+             sorted([k for k in sig if near(k[0], edge_hi)], key=lambda k: k[1]) +
+             sorted([k for k in sig if near(k[1], edge_hi)], key=lambda k: -k[0]) +
+             sorted([k for k in sig if near(k[0], edge_lo)], key=lambda k: -k[1]))
+    if len(order) != len(sig): raise SystemExit("frame: %d signal pads, %d on an edge" % (len(sig), len(order)))
+    SLOT = {k: n + 1 for n, k in enumerate(order)}
+NSLOT = len(SLOT)
+print("slot map (%d mm, %d signal slots): %s" % (FMM, NSLOT, " ".join("%d@%.2f,%.2f" % (v, k[0], k[1]) for k, v in sorted(SLOT.items(), key=lambda kv: kv[1]))))
+for p in SWAP:
+    if p not in SLOT.values(): raise SystemExit("SWAP pad %d not in the slot map" % p)
 core = pya.Layout(); core.read(V["core_gds"])
 ctop = core.top_cell()
 top = ly.create_cell(V["top"])
@@ -125,7 +154,6 @@ def vias(box):     # via array, 1.5 squares on a 3.0 pitch, >=0.5 enclosure
             add(VIA, pya.DBox(x0 + 3 * i, y0 + 3 * j, x0 + 3 * i + 1.5, y0 + 3 * j + 1.5))
     return nx * ny
 
-edge_lo, edge_hi = 304.9, 2695.1
 log = []
 # ---------------------------------------------------------------- signal straps (metal2, frame edge -> core pin)
 for pad, (cell, pm) in SWAP.items():
@@ -149,18 +177,25 @@ for side in ("bottom", "top"):
     if side == "bottom": b = pya.DBox(vr.left, edge_lo - 3, vr.right, min(vr.top, gr.bottom - 6))
     else:                b = pya.DBox(vr.left, max(vr.bottom, gr.top + 6), vr.right, edge_hi + 3)
     # CP8D rule 10.5.1 (max metal width 25 um, not in SCL's deck): a comb of 20 um fingers, 4 um gaps, never one wide sheet
-    x = b.left; nf = 0
+    keep_out = [t * ly.cell(cl).dbbox() for (cn, k), (cl, t) in [(kk, vv) for kk, vv in slot_inst.items() if isinstance(kk, tuple)]
+                if cn.startswith("PV") and abs(k[1] - (edge_lo if side == "bottom" else edge_hi)) < 0.05]
+    x = b.left; nf = 0; ns = 0
     while x < b.right - 0.01:
-        add(M1, pya.DBox(x, b.bottom, min(x + 20.0, b.right), b.top)); x += 24.0; nf += 1
-    log.append("VDD metal1 %s %s as %d fingers" % (side, b, nf))
+        f = pya.DBox(x, b.bottom, min(x + 20.0, b.right), b.top)
+        if any(f.left < kb.right + 5 and f.right > kb.left - 5 for kb in keep_out): ns += 1
+        else: add(M1, f); nf += 1
+        x += 24.0
+    log.append("VDD metal1 %s %s as %d fingers (%d skipped at %d power pads)" % (side, b, nf, ns, len(keep_out)))
 
 # ---------------------------------------------------------------- GROUND: PVSS01 metal2 tab -> metal1 under the VDD ring -> GND ring
 cm1 = pya.Region(core.top_cell().begin_shapes_rec(core.layer(*M1))).transformed(pya.Trans(int(OX * 1000), int(OY * 1000)))
 cm1.merge()
 tab = stub("PVSS01", "GROUND")
 for (cn, k), (cell, t) in [(kk, vv) for kk, vv in slot_inst.items() if isinstance(kk, tuple) and kk[0] == "PVSS01"]:
+    if not (abs(k[0] - edge_lo) < 0.05 or abs(k[0] - edge_hi) < 0.05):
+        log.append("GND: PVSS01 at %.2f,%.2f on the top/bottom edge, joined by the frame ground ring (no strap)" % k); continue
     tb = t * tab
-    left = tb.center().x < 1500
+    left = abs(k[0] - edge_lo) < 0.05
     vr = ring("VDD", "metal2", "left" if left else "right"); gr = ring("GROUND", "metal2", "left" if left else "right")
     if left:  x1, x2 = edge_lo + 5, gr.right - 3     # metal1 span (clear of the frame VDD ring by 5 um)
     else:     x1, x2 = gr.left + 3, edge_hi - 5
@@ -206,10 +241,10 @@ with open(core_cdl_chip, "w") as f:
     f.write(cl[:m.start()] + ".SUBCKT %s %s" % (cname, " ".join(cports)) + cl[m.end():])
 # one spelling for every net: no SPICE escape, lower case, bus bit [n] -> _n
 def nn(n): return re.sub(r"[\[\]<>]", "_", n.replace("\\", "")).rstrip("_").lower()
-toplist = ["PAD%d" % i for i in range(1, 25)]
+toplist = ["PAD%d" % i for i in range(1, NSLOT + 1)]
 kept_out = []
 lines, i = [], 0
-for pad in range(1, 25):
+for pad in range(1, NSLOT + 1):
     cell, t = slot_inst[pad]
     i += 1
     nets = []
@@ -225,7 +260,7 @@ for (cn, k), (cell, t) in sorted([(kk, vv) for kk, vv in slot_inst.items() if is
     lines.append("x%d %s %s" % (i, " ".join(p if p in ("VDD", "GROUND") else "%s_%d" % (p, i) for p in ports[cell]), cell))
 lines.append("xcore %s %s" % (" ".join(p if p in ("VDD", "GROUND") else nn(p) for p in cports), cname))
 with open(V["out_cdl"], "w") as f:
-    f.write("* %s -- 3 mm CP8D chip: frame3mmx3mm (pads swapped per flow/chip.py) + %s\n" % (V["top"], cname))
+    f.write("* %s -- %d mm CP8D chip: frame%dmmx%dmm (pads swapped per flow/chip.py) + %s\n" % (V["top"], FMM, FMM, FMM, cname))
     f.write(".SUBCKT %s %s %s VDD GROUND\n" % (V["top"], " ".join(toplist), " ".join(kept_out)))
     f.write("\n".join(lines) + "\n.ENDS %s\n\n" % V["top"])
     f.write(".include %s\n.include %s\n" % (os.path.basename(core_cdl_chip), os.path.basename(V["pad_cdl"])))

@@ -4,7 +4,7 @@
 #  * the SCL silicon-number GDS block is inserted UNCHANGED (no scaling/rotation/flattening), translated only,
 #    into a free area found automatically (nearest the OS_SCL logo) or at sn_xy; its own top cell is renamed
 #    <sn>_SILNO only if it clashes with the chip top-cell name
-#  * checks: bbox exactly (0,0)-(3000,3000), every coordinate on the 0.005 um grid
+#  * checks: bbox exactly (0,0)-(die_um,die_um) (-rd die_um=3000|4000, default 3000), every coordinate on the 0.005 um grid
 import pya, sys, math
 
 g = globals()
@@ -22,7 +22,8 @@ top = ly.top_cell()
 log.append("chip input %s top %s dbu %g" % (chip_gds, top.name, ly.dbu))
 top.name = sn
 log.append("top cell renamed -> %s" % sn)
-die = pya.Box(0, 0, int(round(3000 / ly.dbu)), int(round(3000 / ly.dbu)))
+DIE_UM = float(g.get("die_um", "3000") or 3000)
+die = pya.Box(0, 0, int(round(DIE_UM / ly.dbu)), int(round(DIE_UM / ly.dbu)))
 
 # ------------------------------------------------------------- silicon-number block
 blk = None

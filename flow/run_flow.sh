@@ -64,8 +64,8 @@ if has lvs; then st lvs
   echo "lvs exit $?"; rm -f $(dirname $CDLIN)/core_iolib_cp8d.cdl; grep -iE "match|mismatch|congrat|error|don.t" $RUN_DIR/logs/lvs.log | tail -15
 fi
 if has frame; then st frame
-  klayout -b -r flow/frame_dump.py -rd gds=$PADFRAME/pad_frame_gds/frame3mmx3mm.gds > $RUN_DIR/reports/frame3mm_dump.txt 2>&1
-  head -150 $RUN_DIR/reports/frame3mm_dump.txt
+  klayout -b -r flow/frame_dump.py -rd gds=$FRAME_GDS > $RUN_DIR/reports/frame_dump.txt 2>&1
+  head -150 $RUN_DIR/reports/frame_dump.txt
 fi
 CH=$RUN_DIR/results/chip
 CTOP=$CHIP_TOP
@@ -73,7 +73,7 @@ read OXX OYY <<< "$CHIP_OFFSET"
 if has chip; then st chip
   mkdir -p $CH
   cp $PADFRAME/klayout/lvs_cdl/io_pad_cp8d.cdl $CH/ && cp $G/$TOP.cdl $CH/
-  klayout -b -r flow/chip.py -rd frame_gds=$PADFRAME/pad_frame_gds/frame3mmx3mm.gds \
+  klayout -b -r flow/chip.py -rd frame_mm=$FRAME_MM -rd frame_gds=$FRAME_GDS \
      -rd pad_gds=$PADFRAME/klayout/gds/io_pad_cp8d.gds -rd pad_lef=$LIBDIR/lef/pads_cp8d.lef \
      -rd pad_cdl=$CH/io_pad_cp8d.cdl -rd core_gds=$G/$TOP.gds -rd core_def=$RUN_DIR/results/routing/${DESIGN_NAME}_rt.def \
      -rd core_cdl=$CH/$TOP.cdl -rd out_gds=$CH/$CTOP.gds -rd out_cdl=$CH/$CTOP.cdl -rd top=$CTOP -rd ox=$OXX -rd oy=$OYY \
@@ -126,7 +126,7 @@ if has shots; then st shots
     shot $CH/$CTOP.gds 09_chip_sda_pad "1350,150,1750,450"
     shot $CH/$CTOP.gds 10_chip_gnd_left "200,1700,500,1980"
     shot $CH/$CTOP.gds 11_chip_gnd_right "2500,1000,2800,1220"
-    shot $CH/$CTOP.gds 12_chip_top_outputs "300,2550,1350,3000"
+    shot $CH/$CTOP.gds 12_chip_top_outputs "300,$((CHIP_DIE_UM - 450)),1350,$CHIP_DIE_UM"
   fi
   ls -l $IM
 fi
@@ -135,8 +135,8 @@ fi
 if has tapeout; then st tapeout
   SN=${SILICON_NO:-OSXXXX}; BASE=${SN}_${DESIGN_TAG:-CPU16}_${TAPEOUT_DATE:-$(date +%d%m%Y)}_${DESIGN_VER:-v1}
   TO=$RUN_DIR/tapeout; mkdir -p $TO
-  klayout -b -r flow/tapeout.py -rd chip_gds=$CH/$CTOP.gds -rd sn=$SN -rd sn_gds=${SN_GDS:-} -rd sn_xy=${SN_XY:-} \
-     -rd kit_gds=$PADFRAME/pad_frame_gds/frame3mmx3mm.gds:$PADFRAME/klayout/gds/io_pad_cp8d.gds \
+  klayout -b -r flow/tapeout.py -rd die_um=$CHIP_DIE_UM -rd chip_gds=$CH/$CTOP.gds -rd sn=$SN -rd sn_gds=${SN_GDS:-} -rd sn_xy=${SN_XY:-} \
+     -rd kit_gds=$FRAME_GDS:$PADFRAME/klayout/gds/io_pad_cp8d.gds \
      -rd out_gds=$TO/$BASE.gds > $TO/${BASE}_assembly.txt 2>&1; rc=$?
   cat $TO/${BASE}_assembly.txt; [ $rc = 0 ] || [ "${TAPEOUT_FORCE:-0}" = 1 ] || fail tapeout
   DECK=$PDK_ROOT/$PDK/libs.tech/klayout/tech/drc/cp8d_drc.drc
@@ -202,7 +202,7 @@ if has antenna; then st antenna
 fi
 if has maxwidth; then st maxwidth
   klayout -b -r flow/maxwidth.py -rd gds=$FINAL_GDS -rd top=$FINAL_TOP -rd out=$RUN_DIR/reports/maxwidth.txt \
-     -rd kit_gds=$PADFRAME/pad_frame_gds/frame3mmx3mm.gds:$PADFRAME/klayout/gds/io_pad_cp8d.gds:${SN_GDS:-} \
+     -rd kit_gds=$FRAME_GDS:$PADFRAME/klayout/gds/io_pad_cp8d.gds:${SN_GDS:-} \
      > $RUN_DIR/logs/maxwidth.log 2>&1 || { tail -30 $RUN_DIR/logs/maxwidth.log; fail maxwidth; }
   cat $RUN_DIR/reports/maxwidth.txt
 fi
