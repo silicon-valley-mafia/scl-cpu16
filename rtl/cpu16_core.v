@@ -114,8 +114,12 @@ module cpu16_core (
         default: alu = A;
     endcase
     wire [3:0]  amt = B[3:0];
+    // SRA in its own assignment: inside a ?: with unsigned operands, $signed(A) >>> n is evaluated
+    // as unsigned and becomes a logical shift (Verilog expression-signedness rule, caught by syn2).
+    wire signed [15:0] As = A;
+    wire [15:0] sra_v = As >>> amt;
     wire [15:0] shv = (fn[1:0] == 2'd0) ? (A << amt) :
-                      (fn[1:0] == 2'd1) ? (A >> amt) : ($signed(A) >>> amt);
+                      (fn[1:0] == 2'd1) ? (A >> amt) : sra_v;
 
     reg [15:0] e_res;
     reg        e_we;
