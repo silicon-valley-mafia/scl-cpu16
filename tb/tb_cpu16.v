@@ -86,6 +86,7 @@ module tb_cpu16;
         run_prog("t_rand1");
         run_prog("t_rand2");
         run_prog("t_rand3");
+        run_prog("t_hazard");
         // BOOT_HOLD must hold the SPI bus idle and clear HALTED
         boot_hold = 1; repeat (5) @(posedge clk);
         checks = checks + 1;
