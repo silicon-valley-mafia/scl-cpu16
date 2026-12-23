@@ -68,14 +68,21 @@ jobs:
           pid=$!; start=$(date +%s); last=0; lines=0
           # live log: every progress-relevant line (not the full tool chatter, which can carry kit-derived numbers -> private only)
           F='^=+ [a-z0-9]+ =+$|optimization iteration|Number of violations|Completing [0-9]+%|GPL-0[0-9]+|overflow|Iter: |RSZ-00(34|35|36)|^\[ERROR|^Error|ERROR|FLOW (DONE|FAILED)|PASS|FAIL|Netlists match|TOTAL_VIOLATIONS|slot map|strap PAD|wns|tns|worst slack'
-          show() { n=$(wc -l < $T/console.log); if [ "$n" -gt "$lines" ]; then sed -n "$((lines+1)),${n}p" $T/console.log | grep -E "$F"; lines=$n; fi; }
+          show() { n=$(wc -l < $T/console.log); if [ "$n" -gt "$lines" ]; then sed -n "$((lines+1)),${n}p" $T/console.log | grep -E "$F"; lines=$n; fi
+            # run_flow.sh sends each tool's output to logs/<stage>.log and prints only a summary at stage end -> follow the active one too
+            L=$(ls -t $T/logs/*.log 2> /dev/null | head -1); [ -n "$L" ] || return 0
+            if [ "$L" != "${cur:-}" ]; then cur=$L; ln=0; echo "  [following $(basename $L)]"; fi
+            m=$(wc -l < $L); if [ "$m" -gt "$ln" ]; then sed -n "$((ln+1)),${m}p" $L | grep -E "$F" | tail -8; ln=$m; fi; }
           # heartbeat: elapsed time + current stage + console tail, force-pushed to private branch 'progress' (file progress.txt)
           beat() {
             rm -rf /tmp/pg; mkdir -p /tmp/pg
             { echo "tag ${{ inputs.tag }} | public run ${{ github.run_id }} | elapsed $(( ($(date +%s)-start)/60 )) min | $(date -u +%FT%TZ) | $1"
               echo "stage: $(grep -E '^=+ [a-z0-9]+ =+$' $W/$T/console.log | tail -1)"
-              echo "last DRT: $(grep -E 'optimization iteration|Number of violations' $W/$T/console.log | tail -2 | tr '\n' ' ')"
-              echo; tail -c 30000 $W/$T/console.log; } > /tmp/pg/progress.txt
+              AL=$(ls -t $W/$T/logs/*.log 2> /dev/null | head -1)
+              echo "active log: ${AL##*/}"
+              echo "last DRT: $(grep -hE 'optimization iteration|Number of violations' $W/$T/console.log $AL 2> /dev/null | tail -2 | tr '\n' ' ')"
+              echo; echo "----- tail of active log -----"; [ -n "$AL" ] && tail -c 15000 $AL
+              echo; echo "----- tail of console.log -----"; tail -c 15000 $W/$T/console.log; } > /tmp/pg/progress.txt
             ( cd /tmp/pg && git init -q -b progress && git add progress.txt \
               && git -c user.name=scl-flow-bot -c user.email=scl-flow-bot@users.noreply.github.com commit -qm "progress ${{ inputs.tag }}" \
               && git push -qf "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/scl-cpu16-private.git" progress ) > /dev/null 2>&1 || echo "(heartbeat push failed)"
