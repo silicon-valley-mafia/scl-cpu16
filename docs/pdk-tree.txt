@@ -1,0 +1,381 @@
+/home/eda/cadence/pdk/echip/new_download
+├── Comprehensive Procedure Document - SCL 1.2 micron Open PDK.docx
+├── SCL_0.8 µm PDK.zip
+├── SCL 1.2 µm PDK.zip
+├── SCL_C1D_PDK_17092026
+│   ├── Analog_C1D
+│   │   ├── Open_Source_SCL_1.2micron_PDK.zip
+│   │   └── Reference Document for SCLs Analog Open Souce PDK (1_2um CMOS Process).pdf
+│   ├── Digital_C1D
+│   │   ├── my_dtech.zip
+│   │   ├── readme_for_digital
+│   │   └── Reference Document for SCLs Digital Open Souce PDK_1_2um.pdf
+│   └── PadFrame_C1D
+│       ├── PadFrame_C1D.zip
+│       └── Standard_Pad_Frame_C1D.pdf
+└── SCL_CP8D_PDK_v1
+    ├── analog_cp8d
+    │   ├── Open_Source_SCL_0.8micron_PDK
+    │   │   ├── Installation_guide_cp8d.txt
+    │   │   ├── open_source_scl_cp8d
+    │   │   │   ├── cshrc_pdk_env_setting
+    │   │   │   ├── klayout_projects_cp8d
+    │   │   │   ├── magic_projects_cp8d
+    │   │   │   ├── open_pdks
+    │   │   │   │   ├── cert.pem
+    │   │   │   │   ├── Installer.mp4
+    │   │   │   │   ├── key.pem
+    │   │   │   │   ├── klayout.webm
+    │   │   │   │   ├── localhost-key.pem
+    │   │   │   │   ├── localhost.pem
+    │   │   │   │   ├── magic1.webm
+    │   │   │   │   ├── open_tool_installer.sh
+    │   │   │   │   ├── Readme.txt
+    │   │   │   │   ├── run_installer_With_Speech_Chatbot.sh
+    │   │   │   │   ├── run_installer_With_Text_Chatbot.sh
+    │   │   │   │   ├── scl_cp8d
+    │   │   │   │   │   ├── config
+    │   │   │   │   │   │   ├── klayoutrc
+    │   │   │   │   │   │   ├── magicrc
+    │   │   │   │   │   │   ├── SCL_CP8D.tech
+    │   │   │   │   │   │   └── xschemrc
+    │   │   │   │   │   ├── libs.ref
+    │   │   │   │   │   │   ├── scl_io_lib
+    │   │   │   │   │   │   │   ├── cdl
+    │   │   │   │   │   │   │   │   ├── io_pad_cp8d.cdl
+    │   │   │   │   │   │   │   │   └── res_model.subckt
+    │   │   │   │   │   │   │   ├── gds
+    │   │   │   │   │   │   │   │   ├── ASPAD00.gds
+    │   │   │   │   │   │   │   │   ├── IPPD00.gds
+    │   │   │   │   │   │   │   │   ├── OTPD02.gds
+    │   │   │   │   │   │   │   │   ├── PVDD01.gds
+    │   │   │   │   │   │   │   │   ├── PVSS01.gds
+    │   │   │   │   │   │   │   │   └── SPAD00.gds
+    │   │   │   │   │   │   │   └── spice
+    │   │   │   │   │   │   │       ├── ASPAD00.pex.netlist
+    │   │   │   │   │   │   │       ├── ASPAD00.pex.netlist.ASPAD00.pxi
+    │   │   │   │   │   │   │       ├── ASPAD00.pex.netlist.pex
+    │   │   │   │   │   │   │       ├── IPPD00.pex.netlist
+    │   │   │   │   │   │   │       ├── IPPD00.pex.netlist.IPPD00.pxi
+    │   │   │   │   │   │   │       ├── IPPD00.pex.netlist.pex
+    │   │   │   │   │   │   │       ├── OTPD02.pex.netlist
+    │   │   │   │   │   │   │       ├── OTPD02.pex.netlist.OTPD02.pxi
+    │   │   │   │   │   │   │       ├── OTPD02.pex.netlist.pex
+    │   │   │   │   │   │   │       ├── PVDD01.pex.netlist
+    │   │   │   │   │   │   │       ├── PVDD01.pex.netlist.pex
+    │   │   │   │   │   │   │       ├── PVDD01.pex.netlist.PVDD01.pxi
+    │   │   │   │   │   │   │       ├── PVSS01.pex.netlist
+    │   │   │   │   │   │   │       ├── PVSS01.pex.netlist.pex
+    │   │   │   │   │   │   │       ├── PVSS01.pex.netlist.PVSS01.pxi
+    │   │   │   │   │   │   │       ├── SPAD00.pex.netlist
+    │   │   │   │   │   │   │       ├── SPAD00.pex.netlist.pex
+    │   │   │   │   │   │   │       └── SPAD00.pex.netlist.SPAD00.pxi
+    │   │   │   │   │   │   └── scl_tests
+    │   │   │   │   │   │       ├── AND201
+    │   │   │   │   │   │       │   ├── AND201.cdl
+    │   │   │   │   │   │       │   ├── AND201_extracted.cir
+    │   │   │   │   │   │       │   ├── AND201.gds
+    │   │   │   │   │   │       │   ├── AND201.lvsdb
+    │   │   │   │   │   │       │   └── scl_drc.txt
+    │   │   │   │   │   │       ├── cs_amp
+    │   │   │   │   │   │       │   ├── cs_amp.cdl
+    │   │   │   │   │   │       │   ├── cs_amp_extracted.cir
+    │   │   │   │   │   │       │   ├── cs_amp.gds
+    │   │   │   │   │   │       │   ├── cs_amp.lvsdb
+    │   │   │   │   │   │       │   ├── cs_amp.nodes
+    │   │   │   │   │   │       │   ├── cs_amp.sim
+    │   │   │   │   │   │       │   ├── extfiles
+    │   │   │   │   │   │       │   │   ├── cs_amp.ext
+    │   │   │   │   │   │       │   │   ├── cs_amp.pex.spice
+    │   │   │   │   │   │       │   │   └── cs_amp.res.ext
+    │   │   │   │   │   │       │   ├── magic.log
+    │   │   │   │   │   │       │   ├── res_model.subckt
+    │   │   │   │   │   │       │   ├── scl_drc.txt
+    │   │   │   │   │   │       │   └── sh_pex_script_r_c_cc
+    │   │   │   │   │   │       ├── INVR01
+    │   │   │   │   │   │       │   ├── extfiles
+    │   │   │   │   │   │       │   │   ├── INVR01.ext
+    │   │   │   │   │   │       │   │   ├── INVR01.pex.spice
+    │   │   │   │   │   │       │   │   └── INVR01.res.ext
+    │   │   │   │   │   │       │   ├── INVR01.cdl
+    │   │   │   │   │   │       │   ├── INVR01_extracted.cir
+    │   │   │   │   │   │       │   ├── INVR01.gds
+    │   │   │   │   │   │       │   ├── INVR01.lvsdb
+    │   │   │   │   │   │       │   ├── INVR01.nodes
+    │   │   │   │   │   │       │   ├── INVR01.sim
+    │   │   │   │   │   │       │   ├── magic.log
+    │   │   │   │   │   │       │   ├── scl_drc.txt
+    │   │   │   │   │   │       │   └── sh_pex_script_r_c_cc
+    │   │   │   │   │   │       └── RING_OSCILLATOR
+    │   │   │   │   │   │           ├── extfiles
+    │   │   │   │   │   │           │   ├── AND201.ext
+    │   │   │   │   │   │           │   ├── INVR01$2.ext
+    │   │   │   │   │   │           │   ├── INVR01$4.ext
+    │   │   │   │   │   │           │   ├── RING_OSCILLATOR.ext
+    │   │   │   │   │   │           │   ├── RING_OSCILLATOR.pex.spice
+    │   │   │   │   │   │           │   └── RING_OSCILLATOR.res.ext
+    │   │   │   │   │   │           ├── magic.log
+    │   │   │   │   │   │           ├── RING_OSCILLATOR.cdl
+    │   │   │   │   │   │           ├── RING_OSCILLATOR_extracted.cir
+    │   │   │   │   │   │           ├── RING_OSCILLATOR.gds
+    │   │   │   │   │   │           ├── RING_OSCILLATOR.lvsdb
+    │   │   │   │   │   │           ├── RING_OSCILLATOR.nodes
+    │   │   │   │   │   │           ├── RING_OSCILLATOR.sim
+    │   │   │   │   │   │           ├── scl_drc.txt
+    │   │   │   │   │   │           └── sh_pex_script_r_c_cc
+    │   │   │   │   │   ├── libs.tech
+    │   │   │   │   │   │   ├── klayout
+    │   │   │   │   │   │   │   ├── klayoutrc
+    │   │   │   │   │   │   │   └── tech
+    │   │   │   │   │   │   │       ├── d25
+    │   │   │   │   │   │   │       ├── drc
+    │   │   │   │   │   │   │       │   ├── cp8d_drc.drc
+    │   │   │   │   │   │   │       │   └── drc.lydrc
+    │   │   │   │   │   │   │       ├── libraries
+    │   │   │   │   │   │   │       │   └── pads_cp8d.gds
+    │   │   │   │   │   │   │       ├── lvs
+    │   │   │   │   │   │   │       │   ├── lvs.lylvs
+    │   │   │   │   │   │   │       │   └── lvs_os_scl_cp8d.lvs
+    │   │   │   │   │   │   │       ├── macros
+    │   │   │   │   │   │   │       ├── pymacros
+    │   │   │   │   │   │   │       ├── scl_cp8d.lyp
+    │   │   │   │   │   │   │       └── scl_cp8d.lyt
+    │   │   │   │   │   │   ├── magic
+    │   │   │   │   │   │   │   └── SCL_CP8D.tech
+    │   │   │   │   │   │   ├── ngpsice
+    │   │   │   │   │   │   │   └── model
+    │   │   │   │   │   │   │       └── hspice
+    │   │   │   │   │   │   │           └── models49
+    │   │   │   │   │   │   │               ├── diode
+    │   │   │   │   │   │   │               │   ├── diodes.par
+    │   │   │   │   │   │   │               │   └── Readme
+    │   │   │   │   │   │   │               ├── header.lib
+    │   │   │   │   │   │   │               ├── mos
+    │   │   │   │   │   │   │               │   ├── bnbp49_5v
+    │   │   │   │   │   │   │               │   ├── bnwp49_5v
+    │   │   │   │   │   │   │               │   ├── tntp49_5v
+    │   │   │   │   │   │   │               │   ├── wnbp49_5v
+    │   │   │   │   │   │   │               │   └── wnwp49_5v
+    │   │   │   │   │   │   │               └── res
+    │   │   │   │   │   │   │                   ├── best
+    │   │   │   │   │   │   │                   │   ├── ndiffr
+    │   │   │   │   │   │   │                   │   ├── npr
+    │   │   │   │   │   │   │                   │   ├── nwr
+    │   │   │   │   │   │   │                   │   ├── pdiffr
+    │   │   │   │   │   │   │                   │   └── ppr
+    │   │   │   │   │   │   │                   ├── Readme
+    │   │   │   │   │   │   │                   ├── typ
+    │   │   │   │   │   │   │                   │   ├── ndiffr
+    │   │   │   │   │   │   │                   │   ├── npr
+    │   │   │   │   │   │   │                   │   ├── nwr
+    │   │   │   │   │   │   │                   │   ├── pdiffr
+    │   │   │   │   │   │   │                   │   ├── ppr
+    │   │   │   │   │   │   │                   │   └── readme
+    │   │   │   │   │   │   │                   └── worst
+    │   │   │   │   │   │   │                       ├── ndiffr
+    │   │   │   │   │   │   │                       ├── npr
+    │   │   │   │   │   │   │                       ├── nwr
+    │   │   │   │   │   │   │                       ├── pdiffr
+    │   │   │   │   │   │   │                       └── ppr
+    │   │   │   │   │   │   └── xschem
+    │   │   │   │   │   │       ├── scl_io_lib
+    │   │   │   │   │   │       │   ├── ASPAD00.sch
+    │   │   │   │   │   │       │   ├── ASPAD00.sym
+    │   │   │   │   │   │       │   ├── IPPD00.sch
+    │   │   │   │   │   │       │   ├── IPPD00.sym
+    │   │   │   │   │   │       │   ├── OTPD02.sch
+    │   │   │   │   │   │       │   ├── OTPD02.sym
+    │   │   │   │   │   │       │   ├── PVDD01.sch
+    │   │   │   │   │   │       │   ├── PVDD01.sym
+    │   │   │   │   │   │       │   ├── PVSS01.sch
+    │   │   │   │   │   │       │   ├── PVSS01.sym
+    │   │   │   │   │   │       │   ├── SPAD00.sch
+    │   │   │   │   │   │       │   └── SPAD00.sym
+    │   │   │   │   │   │       ├── scl_pcell
+    │   │   │   │   │   │       │   ├── diode_dndiffpsub_cp8d.sym
+    │   │   │   │   │   │       │   ├── diode_dnwellpsub_cp8d.sym
+    │   │   │   │   │   │       │   ├── diode_dpdiffnwell_cp8d.sym
+    │   │   │   │   │   │       │   ├── nmos4_n_cp8d.sym
+    │   │   │   │   │   │       │   ├── pmos4_p_cp8d.sym
+    │   │   │   │   │   │       │   ├── res2_rdiffn_cp8d.sym
+    │   │   │   │   │   │       │   ├── res2_rdiffp_cp8d.sym
+    │   │   │   │   │   │       │   ├── res2_rnw_cp8d.sym
+    │   │   │   │   │   │       │   ├── res2_rpn_cp8d.sym
+    │   │   │   │   │   │       │   └── res2_rpp_cp8d.sym
+    │   │   │   │   │   │       ├── scl_std_lib
+    │   │   │   │   │   │       │   └── spice
+    │   │   │   │   │   │       │       └── io_pad_cp8d.cdl
+    │   │   │   │   │   │       ├── scl_tests
+    │   │   │   │   │   │       │   ├── and201_cp8d.sch
+    │   │   │   │   │   │       │   ├── and201_cp8d.sym
+    │   │   │   │   │   │       │   ├── cs_amp_ac_sim.sch
+    │   │   │   │   │   │       │   ├── cs_amp_dc_sim.sch
+    │   │   │   │   │   │       │   ├── cs_amp_pex_ac_sim.sch
+    │   │   │   │   │   │       │   ├── cs_amp_pex_dc_sim.sch
+    │   │   │   │   │   │       │   ├── cs_amp_pex_tran_sim.sch
+    │   │   │   │   │   │       │   ├── cs_amp.sch
+    │   │   │   │   │   │       │   ├── cs_amp.sym
+    │   │   │   │   │   │       │   ├── cs_amp_tran_sim.sch
+    │   │   │   │   │   │       │   ├── diode_sim.sch
+    │   │   │   │   │   │       │   ├── inv1_cp8d.sch
+    │   │   │   │   │   │       │   ├── inv1_cp8d_sim.sch
+    │   │   │   │   │   │       │   ├── inv1_cp8d_sim.sym
+    │   │   │   │   │   │       │   ├── inv1_cp8d.sym
+    │   │   │   │   │   │       │   ├── INVR01_pex_cp8d.sch
+    │   │   │   │   │   │       │   ├── res_cp8d_sim.sch
+    │   │   │   │   │   │       │   ├── res_cp8d_sim.sym
+    │   │   │   │   │   │       │   ├── ring_oscillator_cp8d.sch
+    │   │   │   │   │   │       │   ├── ring_oscillator_cp8d.sym
+    │   │   │   │   │   │       │   ├── ring_oscillator_cp8d_tran_sim.sch
+    │   │   │   │   │   │       │   ├── ring_oscillator_cp8d_tran_sim.sym
+    │   │   │   │   │   │       │   ├── ring_oscillator_pex_cp8d_tran_sim.sch
+    │   │   │   │   │   │       │   └── top.sch
+    │   │   │   │   │   │       └── xschemrc
+    │   │   │   │   │   └── readme
+    │   │   │   │   │       └── script_for_magic_pex
+    │   │   │   │   │           ├── magic_pex_script_explanation
+    │   │   │   │   │           ├── magic_pex_script_r_c_cc
+    │   │   │   │   │           └── sh_pex_script_r_c_cc
+    │   │   │   │   ├── SCL_LOGO.png
+    │   │   │   │   ├── scl_pdk_gui1.html
+    │   │   │   │   ├── scl_pdk_gui3.html
+    │   │   │   │   ├── server.py
+    │   │   │   │   ├── wafer_back.png
+    │   │   │   │   └── xschem.mp4
+    │   │   │   └── xschem_projects_cp8d
+    │   │   │       ├── xschem_project
+    │   │   │       └── xschemrc
+    │   │   ├── readme_first_cp8d_automatic_mode.txt
+    │   │   └── readme_first_cp8d_manual_mode.txt
+    │   ├── Open_Source_SCL_0.8micron_PDK.zip
+    │   └── Reference Document for SCL's Analog Open Souce PDK (0.8um CMOS Process).pdf
+    ├── digital_cp8d
+    │   ├── my_dtech_cp8d
+    │   │   └── Open_Source_SCL_0.8micron_PDK_digital
+    │   │       └── open_source_scl_cp8d
+    │   │           └── open_pdks
+    │   │               └── scl_cp8d
+    │   │                   ├── libs.ref
+    │   │                   │   └── digital_cp8d
+    │   │                   │       ├── cdl
+    │   │                   │       │   ├── core_iolib_cp8d.cdl
+    │   │                   │       │   └── res_model.subckt
+    │   │                   │       ├── gds
+    │   │                   │       │   ├── CORNER.gds
+    │   │                   │       │   ├── pads_cp8d.gds
+    │   │                   │       │   └── std_cells_cp8d.gds
+    │   │                   │       ├── lef
+    │   │                   │       │   ├── core_cp8d.lef
+    │   │                   │       │   ├── corner_cp8d.lef
+    │   │                   │       │   └── pads_cp8d.lef
+    │   │                   │       ├── lib
+    │   │                   │       │   ├── cp8d_core_max.lib
+    │   │                   │       │   ├── cp8d_core_min.lib
+    │   │                   │       │   ├── cp8d_core_typ.lib
+    │   │                   │       │   ├── cp8d_pads_max.lib
+    │   │                   │       │   ├── cp8d_pads_min.lib
+    │   │                   │       │   └── cp8d_pads_typ.lib
+    │   │                   │       ├── project_scl_cp8d
+    │   │                   │       │   ├── cp8d_pdk_env_setting.source
+    │   │                   │       │   └── sample_project_files_cp8d
+    │   │                   │       │       ├── 1_RTL
+    │   │                   │       │       ├── 2_iverilog_prelayout
+    │   │                   │       │       │   └── tb_prelay_sim
+    │   │                   │       │       │       └── tb_prelay_script.source
+    │   │                   │       │       ├── 3_src
+    │   │                   │       │       │   ├── cts_cp8d.tcl
+    │   │                   │       │       │   ├── floorplan_cp8d.tcl
+    │   │                   │       │       │   ├── pdn_cp8d.tcl
+    │   │                   │       │       │   ├── pdn_order.tcl
+    │   │                   │       │       │   ├── placement_cp8d.tcl
+    │   │                   │       │       │   ├── rcx_cp8d.tcl
+    │   │                   │       │       │   ├── routing_cp8d.tcl
+    │   │                   │       │       │   ├── run_sta.tcl
+    │   │                   │       │       │   ├── script_openlane.tcl
+    │   │                   │       │       │   └── yosys_script.tcl
+    │   │                   │       │       ├── 4A_synthesis_netlist
+    │   │                   │       │       ├── 4B_synthesis_netlist_sim
+    │   │                   │       │       │   └── tb_prelay_sim
+    │   │                   │       │       │       └── tb_sys_sim_script.source
+    │   │                   │       │       ├── 5_klayout
+    │   │                   │       │       │   ├── cdl_gds_script.source
+    │   │                   │       │       │   ├── lvs_drc
+    │   │                   │       │       │   │   └── core_iolib_cp8d.cdl
+    │   │                   │       │       │   └── script
+    │   │                   │       │       │       ├── def2gds.py
+    │   │                   │       │       │       └── verilog2spice.py
+    │   │                   │       │       ├── 6_iverilog_postlayout
+    │   │                   │       │       │   └── tb_postlay_sim
+    │   │                   │       │       │       └── tb_postlay_script.source
+    │   │                   │       │       ├── config.json
+    │   │                   │       │       └── pin_order.cfg
+    │   │                   │       └── verilog
+    │   │                   │           └── cp8d.v
+    │   │                   └── libs.tech
+    │   │                       ├── klayout
+    │   │                       │   ├── klayoutrc
+    │   │                       │   └── tech
+    │   │                       │       ├── d25
+    │   │                       │       ├── drc
+    │   │                       │       │   ├── cp8d_drc.drc
+    │   │                       │       │   └── drc.lydrc
+    │   │                       │       ├── libraries
+    │   │                       │       │   ├── scl_drc.txt
+    │   │                       │       │   └── std_cells_cp8d.gds
+    │   │                       │       ├── lvs
+    │   │                       │       │   ├── lvs.lylvs
+    │   │                       │       │   └── lvs_os_scl_cp8d.lvs
+    │   │                       │       ├── macros
+    │   │                       │       ├── pymacros
+    │   │                       │       ├── scl_cp8d.lyp
+    │   │                       │       ├── scl_cp8d.lyt
+    │   │                       │       └── scl_cp8d.map
+    │   │                       ├── openlane
+    │   │                       │   ├── config.tcl
+    │   │                       │   ├── digital_cp8d
+    │   │                       │   │   ├── config.tcl
+    │   │                       │   │   └── lef
+    │   │                       │   │       └── tech_cp8d.lef
+    │   │                       │   └── tracks.info
+    │   │                       └── openrcx
+    │   │                           └── scl800.rcx.lib
+    │   ├── my_dtech_cp8d.zip
+    │   ├── Readme_0.8u_digital.txt
+    │   └── Reference Document for SCL's Digital Open Souce PDK (0.8um CMOS Process).pdf
+    └── PadFrame_cp8d
+        ├── Padframe_database
+        │   ├── klayout
+        │   │   ├── gds
+        │   │   │   └── io_pad_cp8d.gds
+        │   │   └── lvs_cdl
+        │   │       ├── io_pad_cp8d.cdl
+        │   │       └── io_pad_list.txt
+        │   ├── pad_frame_cdl
+        │   │   ├── frame1mmx1mm.cdl
+        │   │   ├── frame2mmx2mm.cdl
+        │   │   ├── frame3mmx3mm.cdl
+        │   │   ├── frame4mmx4mm.cdl
+        │   │   └── frame5mmx5mm.cdl
+        │   ├── pad_frame_gds
+        │   │   ├── frame1mmx1mm.gds
+        │   │   ├── frame2mmx2mm.gds
+        │   │   ├── frame3mmx3mm.gds
+        │   │   ├── frame4mmx4mm.gds
+        │   │   └── frame5mmx5mm.gds
+        │   └── report
+        │       ├── drc_cp8d_report
+        │       │   ├── drc_1mmx1mm.png
+        │       │   ├── drc_2mmx2mm.png
+        │       │   ├── drc_3mmx3mm.png
+        │       │   ├── drc_4mmx4mm.png
+        │       │   └── drc_5mmx5mm.png
+        │       └── lvs_cp8d_report
+        │           ├── lvs_1mmx1mm.png
+        │           ├── lvs_2mmx2mm.png
+        │           ├── lvs_3mmx3mm.png
+        │           ├── lvs_4mmx4mm.png
+        │           └── lvs_5mmx5mm.png
+        ├── Padframe_database.zip
+        └── Standard_Pad_Frame_CP8D.pdf
+
+106 directories, 272 files
