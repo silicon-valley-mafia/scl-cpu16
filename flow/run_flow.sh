@@ -123,10 +123,16 @@ if has shots; then st shots
   if [ -f $CH/$CTOP.gds ]; then
     shot $CH/$CTOP.gds 07_chip ""
     shot $CH/$CTOP.gds 08_chip_corner_bl "0,0,900,900"
+    # close-up windows follow the frame: GND strap bands from chip.py's log (5 mm: left y 3206, right y 1787)
+    case $FRAME_MM in
+      3) WGL="200,1700,500,1980"; WGR="2500,1000,2800,1220"; WTX=1350 ;;
+      4) WGL="200,2370,500,2650"; WGR="3500,1320,3800,1600"; WTX=2050 ;;
+      *) WGL="200,3070,500,3350"; WGR="4500,1650,4800,1930"; WTX=2550 ;;
+    esac
     shot $CH/$CTOP.gds 09_chip_sda_pad "1350,150,1750,450"
-    shot $CH/$CTOP.gds 10_chip_gnd_left "200,1700,500,1980"
-    shot $CH/$CTOP.gds 11_chip_gnd_right "2500,1000,2800,1220"
-    shot $CH/$CTOP.gds 12_chip_top_outputs "300,$((CHIP_DIE_UM - 450)),1350,$CHIP_DIE_UM"
+    shot $CH/$CTOP.gds 10_chip_gnd_left "$WGL"
+    shot $CH/$CTOP.gds 11_chip_gnd_right "$WGR"
+    shot $CH/$CTOP.gds 12_chip_top_outputs "300,$((CHIP_DIE_UM - 450)),$WTX,$CHIP_DIE_UM"
   fi
   ls -l $IM
 fi
