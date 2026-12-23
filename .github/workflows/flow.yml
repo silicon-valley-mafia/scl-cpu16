@@ -31,7 +31,7 @@ jobs:
         env:
           KIT_PAT: ${{ secrets.KIT_PAT }}
         run: |
-          git clone -q --depth 1 "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/scl-i2c-pwm-controller-private.git" w
+          git clone -q --depth 1 "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/scl-cpu16-private.git" w
           echo "fetched private repo"
           # the public repo is the source of truth for the code; private keeps portal files + results
           for d in flow rtl tb; do rm -rf w/$d; cp -r src/$d w/$d; done
@@ -47,18 +47,11 @@ jobs:
           mkdir -p runs/${{ inputs.tag }}/logs
           sudo apt-get install -y -qq iverilog > /dev/null 2>&1
           iverilog -V 2>&1 | head -1 > runs/${{ inputs.tag }}/logs/sim.log
-          eval "${{ inputs.extra_env }}"; RTL=${RTL_FILES:-rtl/i2c_slave.v rtl/pwm_ctrl_core.v}; L=runs/${{ inputs.tag }}/logs
+          eval "${{ inputs.extra_env }}"; RTL=${RTL_FILES:-rtl/cpu16_core.v}; L=runs/${{ inputs.tag }}/logs
           echo "RTL: $RTL" >> $L/sim.log
-          iverilog -g2005 -o /tmp/tb tb/tb_pwm_ctrl.v $RTL >> $L/sim.log 2>&1 && vvp /tmp/tb >> $L/sim.log 2>&1
-          grep -E "^RESULT|ALL TESTS PASSED|FAIL" $L/sim.log | tail -3
+          iverilog -g2005 -o /tmp/tb tb/tb_cpu16.v $RTL >> $L/sim.log 2>&1 && vvp /tmp/tb >> $L/sim.log 2>&1
+          grep -E "^RESULT|ALL TESTS PASSED|FAIL|^prog" $L/sim.log | tail -20
           grep -q "ALL TESTS PASSED" $L/sim.log
-          if [[ "$RTL" == *rtl/v2/* ]]; then
-            sed 's/\bpwm_ctrl_core\b/pwm_ctrl_core_v1/;s/\bdeadtime_gen\b/deadtime_gen_v1/g' rtl/pwm_ctrl_core.v > /tmp/v1.v
-            sed 's/\bpwm_ctrl_core\b/pwm_ctrl_core_v2/;s/\bdeadtime_gen\b/deadtime_gen_v2/g' rtl/v2/pwm_ctrl_core.v > /tmp/v2.v
-            iverilog -g2005 -o /tmp/ls tb/tb_pwm_ctrl.v flow/lockstep_wrap.v /tmp/v1.v /tmp/v2.v rtl/i2c_slave.v > $L/lockstep.log 2>&1 && vvp /tmp/ls >> $L/lockstep.log 2>&1
-            echo "lockstep: $(grep -c 'LOCKSTEP MISMATCH' $L/lockstep.log) mismatches, $(grep -c 'LOCKSTEP ARMED' $L/lockstep.log) armed, $(grep -c 'ALL TESTS PASSED' $L/lockstep.log) tb pass"
-            grep -q "LOCKSTEP ARMED" $L/lockstep.log && ! grep -q "LOCKSTEP MISMATCH" $L/lockstep.log && grep -q "ALL TESTS PASSED" $L/lockstep.log
-          fi
       - name: Pull OpenLane v1.0.2 image
         run: docker pull -q ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64
       - name: Run flow (quiet)
@@ -76,27 +69,27 @@ jobs:
           echo "$rc" > runs/${{ inputs.tag }}/exit_code
       - name: Gate-level simulation of the routed netlist (Icarus, host)
         if: contains(inputs.stages, 'gls')
-        timeout-minutes: 90
+        timeout-minutes: 120
         working-directory: w
         run: |
           W=$PWD; T=runs/${{ inputs.tag }}; R=$T/results/routing; mkdir -p $T/logs $T/reports
-          [ -f $R/pwm_ctrl_rt_sim.v ] || { echo "no routed netlist in $R"; exit 1; }
+          [ -f $R/cpu16_rt_sim.v ] || { echo "no routed netlist in $R"; exit 1; }
           command -v iverilog > /dev/null || sudo apt-get install -y -qq iverilog > /dev/null 2>&1
           CELLS=$(find $GITHUB_WORKSPACE/kit -path '*digital_cp8d/verilog/cp8d.v' | head -1)
           G=/tmp/gls; rm -rf $G; mkdir -p $G
-          sed 's/^module pwm_ctrl_core (/module pwm_ctrl_core_gate (/' $R/pwm_ctrl_rt_sim.v > $G/gate.v
-          S=$T/reports/gls_summary.txt; echo "GATE-LEVEL SIMULATION -- tb/tb_pwm_ctrl.v on results/routing/pwm_ctrl_rt_sim.v + kit cp8d.v ($(iverilog -V 2>&1 | head -1))" > $S
+          sed 's/^module cpu16_core (/module cpu16_core_gate (/' $R/cpu16_rt_sim.v > $G/gate.v
+          S=$T/reports/gls_summary.txt; echo "GATE-LEVEL SIMULATION -- tb/tb_cpu16.v on results/routing/cpu16_rt_sim.v + kit cp8d.v ($(iverilog -V 2>&1 | head -1))" > $S
           bad=0
           gls() { m=$1; sdf=$2; shift 2
             if [ -n "$sdf" ]; then [ -f $R/$sdf ] || { echo "$m: SKIPPED ($sdf missing)" | tee -a $S; return; }; cp $R/$sdf $G/gls.sdf; fi
-            ( cd $G && iverilog -g2005 "$@" -o $m.vvp $CELLS gate.v $W/flow/gls_wrap.v $W/tb/tb_pwm_ctrl.v > $m.log 2>&1 && timeout 3000 vvp $m.vvp >> $m.log 2>&1 )
+            ( cd $G && iverilog -g2005 "$@" -o $m.vvp $CELLS gate.v $W/flow/gls_wrap.v $W/tb/tb_cpu16.v > $m.log 2>&1 && timeout 6000 vvp $m.vvp +progdir=$W/tb/progs >> $m.log 2>&1 )
             cp $G/$m.log $T/logs/gls_$m.log
             if grep -q "ALL TESTS PASSED" $G/$m.log; then r=PASS; else r=FAIL; bad=1; fi
             echo "$m: $r  $(grep -E '^RESULT' $G/$m.log | tail -1)  sdf=${sdf:-none}  $(grep -ciE 'sdf.*(warn|error)' $G/$m.log) sdf warnings" | tee -a $S; }
           gls zero_delay "" -Dfunctional
-          gls sdf_typ pwm_ctrl_rt.sdf -gspecify -DSDF_FILE
-          gls sdf_min pwm_ctrl_rt_min.sdf -gspecify -DSDF_FILE
-          gls sdf_max pwm_ctrl_rt_max.sdf -gspecify -DSDF_FILE
+          gls sdf_typ cpu16_rt.sdf -gspecify -DSDF_FILE
+          gls sdf_min cpu16_rt_min.sdf -gspecify -DSDF_FILE
+          gls sdf_max cpu16_rt_max.sdf -gspecify -DSDF_FILE
           [ $bad = 0 ] || { echo "GLS: at least one mode failed"; exit 1; }
       - name: DRC with KLayout 0.30.x (host) on the submission GDS
         if: contains(inputs.stages, 'drc030')
