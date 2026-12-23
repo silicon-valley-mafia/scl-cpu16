@@ -25,7 +25,7 @@ puts "OPT: after repair_timing -setup (target $P ns)"
 report_worst_slack -max
 report_tns
 report_checks -path_delay max -from [all_registers -clock_pins] -to [all_registers -data_pins] -digits 3
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
 if {[info exists OPT_HOLD] && $OPT_HOLD} {

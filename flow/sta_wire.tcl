@@ -14,7 +14,7 @@ read_lef $::env(LIBDIR)/lef/core_cp8d.lef
 read_lef $::env(LIBDIR)/lef/pads_cp8d.lef
 read_lef $::env(LIBDIR)/lef/corner_cp8d.lef
 read_db $SRC/results/routing/${N}_rt.odb
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 set ::env(WIRE_RC) on
 proc slack_of {f} {

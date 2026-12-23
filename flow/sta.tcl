@@ -4,7 +4,7 @@ read_db $R/routing/${N}_rt.odb
 catch { define_process_corner -ext_model_index 0 X
         extract_parasitics -ext_model_file $::env(PDK_ROOT)/$::env(PDK)/libs.tech/openrcx/scl800.rcx.lib
         write_spef $R/routing/${N}_rt.spef }
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 catch { read_spef $R/routing/${N}_rt.spef }
 set rpt $::env(RUN_DIR)/reports

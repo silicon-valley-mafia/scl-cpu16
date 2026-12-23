@@ -18,11 +18,11 @@ SLOT = {(350.95, 304.9): 1, (700.95, 304.9): 2, (1050.95, 304.9): 3, (1400.95, 3
         (1050.95, 2695.1): 17, (700.95, 2695.1): 18, (350.95, 2695.1): 19,
         (304.9, 2655.8): 20, (304.9, 2305.8): 21, (304.9, 1400.95): 22, (304.9, 700.95): 23, (304.9, 350.95): 24}
 # PAD -> (cell, {pad pin: core net}); core net names are the core block's port names
-SWAP = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "scl_in"}),
-        4: ("BPT101", {"CORE1": "sda_in", "IO": "sda_oen", "CORE": "sda_oen"}),
-        5: ("IPSH00", {"OUT1": "addr_sel[0]"}), 6: ("IPSH00", {"OUT1": "addr_sel[1]"}),
-        19: ("OTPD02", {"IN1": "pwm[0]"}), 18: ("OTPD02", {"IN1": "pwm[1]"}), 17: ("OTPD02", {"IN1": "pwm[2]"}),
-        16: ("OTPD02", {"IN1": "pwm[3]"}), 15: ("OTPD02", {"IN1": "irq_n"}), 14: ("IPSH00", {"OUT1": "fault_n"})}
+SWAP = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "spi_miso"}),
+        4: ("BPT101", {"CORE1": "gio_in", "IO": "gio_oen", "CORE": "gio_oen"}),
+        5: ("IPSH00", {"OUT1": "boot_hold"}), 6: ("IPSH00", {"OUT1": "gpi0"}),
+        19: ("OTPD02", {"IN1": "spi_sck"}), 18: ("OTPD02", {"IN1": "spi_cs_n"}), 17: ("OTPD02", {"IN1": "spi_mosi"}),
+        16: ("OTPD02", {"IN1": "halted"}), 15: ("OTPD02", {"IN1": "gpo"}), 14: ("IPSH00", {"OUT1": "gpi1"})}
 
 def key(t):
     return (round(t.disp.x, 2), round(t.disp.y, 2))
@@ -195,7 +195,7 @@ ly.write(V["out_gds"])
 pc = open(V["pad_cdl"]).read()
 ports = {m.group(1): m.group(2).split() for m in re.finditer(r"^\.subckt (\S+) ([^\n]*)", pc, re.M | re.I)}
 cl = open(V["core_cdl"]).read().replace("\n+", " ")
-m = re.search(r"^\.subckt (pwm_ctrl_core|\S+) ([^\n]*)", cl, re.M | re.I)
+m = re.search(r"^\.subckt (\S+) ([^\n]*)", cl, re.M | re.I)
 cname, cports_raw = m.group(1), m.group(2).split()
 # verilog2spice lists GROUND VDD twice (first and last); a subcircuit must not repeat a pin
 cports = []

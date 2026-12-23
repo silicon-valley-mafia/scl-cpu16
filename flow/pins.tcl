@@ -6,8 +6,8 @@
 # Signals stay off the left/right edges: the pdn rings sit there and the PVSS01 ground straps land there.
 proc snap2 {x} { return [expr {1.95 + 3.9 * round(($x - 1.95) / 3.9)}] }
 set die_y [lindex $::env(DIE_AREA) 3]
-set B { clk 265.10  rst_n 615.10  scl_in 965.10  sda_in 1299.225  sda_oen 1348.175  addr_sel[0] 1665.10  addr_sel[1] 2015.10 }
-set T { pwm[0] 224.40  pwm[1] 574.40  pwm[2] 924.40  pwm[3] 1274.40  irq_n 1624.40  fault_n 2015.10 }
+set B { clk 265.10  rst_n 615.10  spi_miso 965.10  gio_in 1299.225  gio_oen 1348.175  boot_hold 1665.10  gpi0 2015.10 }
+set T { spi_sck 224.40  spi_cs_n 574.40  spi_mosi 924.40  halted 1274.40  gpo 1624.40  gpi1 2015.10 }
 foreach {p x} $B {
     place_pin -pin_name $p -layer metal2 -location [list [snap2 $x] 0] -force_to_die_boundary
 }

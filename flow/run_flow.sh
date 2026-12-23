@@ -16,7 +16,7 @@ has() { [[ " $STAGES " == *" $1 "* ]]; }
 
 if has sim && ! command -v iverilog >/dev/null; then st sim; echo "iverilog not in this image: RTL sim is run on the host (workflow step / run_local.sh)"; STAGES=${STAGES/sim/}; fi
 if has sim; then st sim
-  iverilog -g2005 -o /tmp/tb_pwm tb/tb_pwm_ctrl.v $RTL_FILES > $RUN_DIR/logs/sim.log 2>&1 && vvp /tmp/tb_pwm >> $RUN_DIR/logs/sim.log 2>&1
+  iverilog -g2005 -o /tmp/tb_cpu tb/tb_cpu16.v $RTL_FILES > $RUN_DIR/logs/sim.log 2>&1 && vvp /tmp/tb_cpu >> $RUN_DIR/logs/sim.log 2>&1
   tail -5 $RUN_DIR/logs/sim.log; grep -q "ALL TESTS PASSED" $RUN_DIR/logs/sim.log || fail sim
 fi
 has synth && { st synth; yosys -c flow/yosys.tcl > $RUN_DIR/logs/synth.log 2>&1 || { tail -40 $RUN_DIR/logs/synth.log; fail synth; }
@@ -133,7 +133,7 @@ fi
 # ---------------------------------------------------------------- tape-out package (eChipHub procedure, section 3)
 # SILICON_NO=OSxxxx SN_GDS=echip-portal/<block>.gds [SN_XY=x,y] DESIGN_TAG= DESIGN_VER= TAPEOUT_DATE=ddmmyyyy
 if has tapeout; then st tapeout
-  SN=${SILICON_NO:-OSXXXX}; BASE=${SN}_${DESIGN_TAG:-I2CPWM}_${TAPEOUT_DATE:-$(date +%d%m%Y)}_${DESIGN_VER:-v1}
+  SN=${SILICON_NO:-OSXXXX}; BASE=${SN}_${DESIGN_TAG:-CPU16}_${TAPEOUT_DATE:-$(date +%d%m%Y)}_${DESIGN_VER:-v1}
   TO=$RUN_DIR/tapeout; mkdir -p $TO
   klayout -b -r flow/tapeout.py -rd chip_gds=$CH/$CTOP.gds -rd sn=$SN -rd sn_gds=${SN_GDS:-} -rd sn_xy=${SN_XY:-} \
      -rd kit_gds=$PADFRAME/pad_frame_gds/frame3mmx3mm.gds:$PADFRAME/klayout/gds/io_pad_cp8d.gds \

@@ -3,7 +3,7 @@
 # (metal1 0.07, metal2 0.04 ohm/sq, via 0.3375 ohm). Supply 5 V (CP8D typical).
 source $::env(DESIGN_DIR)/flow/common.tcl
 read_db $R/routing/${N}_rt.odb
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 catch { read_spef $R/routing/${N}_rt.spef }
 set rpt $::env(RUN_DIR)/reports

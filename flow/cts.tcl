@@ -2,7 +2,7 @@
 # NOTE: CDRI01 as root_buf segfaults TritonCTS characterization (sig6) -- keep INVR05.
 source $::env(DESIGN_DIR)/flow/common.tcl
 read_db $R/placement/${N}_pl.odb
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 source $::env(DESIGN_DIR)/flow/wire_rc.tcl
 set_dont_use {CDRI00 CDRI01 DELY00 TBUF00 TBUF01 TINV00 TINV01 TRAN00}
 set_propagated_clock [all_clocks]

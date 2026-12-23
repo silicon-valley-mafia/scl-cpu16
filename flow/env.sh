@@ -49,8 +49,8 @@ EOF_DM3
   export TECHLEF="$_P"; echo "DUMMY_M3=1: TECHLEF=$TECHLEF"
 fi
 export DESIGN_DIR=$PWD
-export DESIGN_NAME=pwm_ctrl
-export DESIGN_TOP_CELL_NAME=${DESIGN_TOP_CELL_NAME:-pwm_ctrl_core}
+export DESIGN_NAME=cpu16
+export DESIGN_TOP_CELL_NAME=${DESIGN_TOP_CELL_NAME:-cpu16_core}
 export RUN_DIR=${RUN_DIR:-$PWD/runs/RUN}
 export CLOCK_PERIOD=100          # ns (10 MHz target)
 export PLACE_SITE=CORE
@@ -59,5 +59,5 @@ export PL_TARGET_DENSITY=${PL_TARGET_DENSITY:-0.50}   # min legal ~0.47 at this 
 export DIE_AREA="${DIE_AREA:-0 0 2380 2380}"     # opening is 2390.2 um
 export CORE_AREA="${CORE_AREA:-110 80 2270 2300}"   # x margin 110 keeps the pdn rings inside the 2380 die (80 put VDD at x=-26)
 export CHIP_OFFSET="${CHIP_OFFSET:-310 310}"          # core block origin inside the 3 mm frame opening
-export CHIP_TOP="${CHIP_TOP:-PWMCHIP}"               # becomes the silicon number (e.g. OS00xx) at tape-out
-export RTL_FILES="${RTL_FILES:-rtl/i2c_slave.v rtl/pwm_ctrl_core.v}"   # v2: rtl/i2c_slave.v rtl/v2/pwm_ctrl_core.v
+export CHIP_TOP="${CHIP_TOP:-CPUCHIP}"               # becomes the silicon number (e.g. OS00xx) at tape-out
+export RTL_FILES="${RTL_FILES:-rtl/cpu16_core.v}"

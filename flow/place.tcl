@@ -1,7 +1,7 @@
 # place.tcl -- SCL placement_cp8d.tcl + resizer DRV repair (max slew/cap/fanout)
 source $::env(DESIGN_DIR)/flow/common.tcl
 read_db $R/floorplan/${N}_pdn.odb
-read_sdc $::env(DESIGN_DIR)/flow/pwm_ctrl.sdc
+read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_thread_count 2
 global_placement -density $::env(PL_TARGET_DENSITY) -pad_left 1 -pad_right 1
 source $::env(DESIGN_DIR)/flow/wire_rc.tcl
