@@ -56,17 +56,40 @@ jobs:
         run: docker pull -q ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64
       - name: Run flow (quiet)
         working-directory: w
+        env:
+          KIT_PAT: ${{ secrets.KIT_PAT }}
         run: |
-          mkdir -p runs/${{ inputs.tag }}
+          W=$PWD; T=runs/${{ inputs.tag }}; mkdir -p $T; : > $T/console.log
           set +e
           docker run --rm -u $(id -u):$(id -g) -v "$PWD":/work -v "$GITHUB_WORKSPACE/kit":/kit:ro -e SCL_KIT=/kit -w /work \
             -e STAGES="${{ inputs.stages }}" -e RUN_DIR=/work/runs/${{ inputs.tag }} \
             ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64 \
-            bash -c "${{ inputs.extra_env }} bash flow/run_flow.sh" > runs/${{ inputs.tag }}/console.log 2>&1
-          rc=$?
-          grep -E '^=+ [a-z]+ =+$|^FLOW (DONE|FAILED)' runs/${{ inputs.tag }}/console.log || true
+            bash -c "${{ inputs.extra_env }} bash flow/run_flow.sh" > $T/console.log 2>&1 &
+          pid=$!; start=$(date +%s); last=0; seen=0
+          # heartbeat: elapsed time + current stage + console tail, force-pushed to private branch 'progress' (file progress.txt)
+          beat() {
+            rm -rf /tmp/pg; mkdir -p /tmp/pg
+            { echo "tag ${{ inputs.tag }} | public run ${{ github.run_id }} | elapsed $(( ($(date +%s)-start)/60 )) min | $(date -u +%FT%TZ) | $1"
+              echo "stage: $(grep -E '^=+ [a-z0-9]+ =+$' $W/$T/console.log | tail -1)"
+              echo "last DRT: $(grep -E 'optimization iteration|Number of violations' $W/$T/console.log | tail -2 | tr '\n' ' ')"
+              echo; tail -c 30000 $W/$T/console.log; } > /tmp/pg/progress.txt
+            ( cd /tmp/pg && git init -q -b progress && git add progress.txt \
+              && git -c user.name=scl-flow-bot -c user.email=scl-flow-bot@users.noreply.github.com commit -qm "progress ${{ inputs.tag }}" \
+              && git push -qf "https://x-access-token:${KIT_PAT}@github.com/silicon-valley-mafia/scl-cpu16-private.git" progress ) > /dev/null 2>&1 || echo "(heartbeat push failed)"
+          }
+          while kill -0 $pid 2> /dev/null; do
+            sleep 30
+            n=$(grep -cE '^=+ [a-z0-9]+ =+$' $T/console.log)
+            if [ "$n" -gt "$seen" ]; then
+              grep -E '^=+ [a-z0-9]+ =+$' $T/console.log | tail -n +$((seen+1)) | sed "s/\$/  (+$(( ($(date +%s)-start)/60 )) min)/"; seen=$n
+            fi
+            if [ $(( $(date +%s) - last )) -ge 600 ]; then beat running; last=$(date +%s); echo "  ... $(( ($(date +%s)-start)/60 )) min"; fi
+          done
+          wait $pid; rc=$?
+          grep -E '^FLOW (DONE|FAILED)' $T/console.log || true
           echo "flow exit $rc"
-          echo "$rc" > runs/${{ inputs.tag }}/exit_code
+          echo "$rc" > $T/exit_code
+          beat "finished rc=$rc"
       - name: Gate-level simulation of the routed netlist (Icarus, host)
         if: contains(inputs.stages, 'gls')
         timeout-minutes: 120
