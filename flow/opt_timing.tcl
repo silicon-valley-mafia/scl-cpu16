@@ -33,7 +33,14 @@ estimate_parasitics -placement
 # OPT_SETUP_MARGIN (ns, default 0 = off): repair runs on the typ library only, but the max corner is ~1.3x slower.
 # to1/to3: typ +21.1 ns vs max -0.585 ns, so ask typ for >= margin slack on the real 100 ns SDC.
 if {[info exists ::env(OPT_SETUP_MARGIN)] && $::env(OPT_SETUP_MARGIN) > 0} {
+    # to4: repair stalled on flop->pad paths (0.5 pF load, unfixable, typ +21.1) and never reached the
+    # 58-cell reg->reg path. Give IO paths huge slack during this repair; read_sdc below restores them.
+    set_input_delay  -60 -clock clk [delete_from_list [all_inputs] [get_ports clk]]
+    set_output_delay -60 -clock clk [all_outputs]
+    estimate_parasitics -placement
     repair_timing -setup -setup_margin $::env(OPT_SETUP_MARGIN)
+    read_sdc $::env(DESIGN_DIR)/flow/design.sdc
+    set_propagated_clock [all_clocks]
     estimate_parasitics -placement
     puts "OPT: after repair_timing -setup -setup_margin $::env(OPT_SETUP_MARGIN) (signoff SDC)"
     report_worst_slack -max
