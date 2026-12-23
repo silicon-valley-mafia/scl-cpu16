@@ -30,6 +30,14 @@ report_checks -path_delay max -from [all_registers -clock_pins] -to [all_registe
 read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
+# OPT_SETUP_MARGIN (ns, default 0 = off): repair runs on the typ library only, but the max corner is ~1.3x slower.
+# to1/to3: typ +21.1 ns vs max -0.585 ns, so ask typ for >= margin slack on the real 100 ns SDC.
+if {[info exists ::env(OPT_SETUP_MARGIN)] && $::env(OPT_SETUP_MARGIN) > 0} {
+    repair_timing -setup -setup_margin $::env(OPT_SETUP_MARGIN)
+    estimate_parasitics -placement
+    puts "OPT: after repair_timing -setup -setup_margin $::env(OPT_SETUP_MARGIN) (signoff SDC)"
+    report_worst_slack -max
+}
 if {[info exists OPT_HOLD] && $OPT_HOLD} {
     # OPT_HOLD_MARGIN (ns, default 0): repair runs on the typ library; the min corner is faster, so keep extra hold margin
     repair_timing -hold -hold_margin [expr {[info exists ::env(OPT_HOLD_MARGIN)] ? $::env(OPT_HOLD_MARGIN) : 0}]
