@@ -29,7 +29,8 @@ read_sdc $::env(DESIGN_DIR)/flow/design.sdc
 set_propagated_clock [all_clocks]
 estimate_parasitics -placement
 if {[info exists OPT_HOLD] && $OPT_HOLD} {
-    repair_timing -hold
+    # OPT_HOLD_MARGIN (ns, default 0): repair runs on the typ library; the min corner is faster, so keep extra hold margin
+    repair_timing -hold -hold_margin [expr {[info exists ::env(OPT_HOLD_MARGIN)] ? $::env(OPT_HOLD_MARGIN) : 0}]
     estimate_parasitics -placement
 }
 puts "OPT: back on signoff SDC (100 ns)"
