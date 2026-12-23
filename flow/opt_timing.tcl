@@ -5,6 +5,8 @@
 # (0.5 pF pad load, unfixable) were the worst endpoints and repair_timing gave up (opt_off2).
 # OPT_HOLD (Tcl var) = 1 -> also repair hold afterwards (post-CTS).
 # WIRE_RC=on -> this step (and hold repair) sees the estimated wire RC; zero model restored at the end.
+# to2: OpenROAD segfaulted in multithreaded STA (sta::DispatchQueue) right after repair_timing -setup.
+catch {set_thread_count 1}
 set WIRE_FOR_TIMING 1
 source $::env(DESIGN_DIR)/flow/wire_rc.tcl
 set P [expr {[info exists ::env(OPT_PERIOD)] ? $::env(OPT_PERIOD) : 25}]
