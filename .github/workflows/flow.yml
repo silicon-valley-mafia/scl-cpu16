@@ -54,7 +54,7 @@ jobs:
           grep -q "ALL TESTS PASSED" $L/sim.log
       - name: Pull OpenLane v1.0.2 image
         run: docker pull -q ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64
-      - name: Run flow (quiet)
+      - name: Run flow (live progress)
         working-directory: w
         env:
           KIT_PAT: ${{ secrets.KIT_PAT }}
@@ -65,7 +65,10 @@ jobs:
             -e STAGES="${{ inputs.stages }}" -e RUN_DIR=/work/runs/${{ inputs.tag }} \
             ghcr.io/the-openroad-project/openlane:ff5509f65b17bfa4068d5336495ab1718987ff69-amd64 \
             bash -c "${{ inputs.extra_env }} bash flow/run_flow.sh" > $T/console.log 2>&1 &
-          pid=$!; start=$(date +%s); last=0; seen=0
+          pid=$!; start=$(date +%s); last=0; lines=0
+          # live log: every progress-relevant line (not the full tool chatter, which can carry kit-derived numbers -> private only)
+          F='^=+ [a-z0-9]+ =+$|optimization iteration|Number of violations|Completing [0-9]+%|GPL-0[0-9]+|overflow|Iter: |RSZ-00(34|35|36)|^\[ERROR|^Error|ERROR|FLOW (DONE|FAILED)|PASS|FAIL|Netlists match|TOTAL_VIOLATIONS|slot map|strap PAD|wns|tns|worst slack'
+          show() { n=$(wc -l < $T/console.log); if [ "$n" -gt "$lines" ]; then sed -n "$((lines+1)),${n}p" $T/console.log | grep -E "$F"; lines=$n; fi; }
           # heartbeat: elapsed time + current stage + console tail, force-pushed to private branch 'progress' (file progress.txt)
           beat() {
             rm -rf /tmp/pg; mkdir -p /tmp/pg
@@ -79,14 +82,11 @@ jobs:
           }
           while kill -0 $pid 2> /dev/null; do
             sleep 30
-            n=$(grep -cE '^=+ [a-z0-9]+ =+$' $T/console.log)
-            if [ "$n" -gt "$seen" ]; then
-              grep -E '^=+ [a-z0-9]+ =+$' $T/console.log | tail -n +$((seen+1)) | sed "s/\$/  (+$(( ($(date +%s)-start)/60 )) min)/"; seen=$n
-            fi
+            show
             if [ $(( $(date +%s) - last )) -ge 600 ]; then beat running; last=$(date +%s); echo "  ... $(( ($(date +%s)-start)/60 )) min"; fi
           done
           wait $pid; rc=$?
-          grep -E '^FLOW (DONE|FAILED)' $T/console.log || true
+          show
           echo "flow exit $rc"
           echo "$rc" > $T/exit_code
           beat "finished rc=$rc"
