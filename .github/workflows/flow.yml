@@ -139,11 +139,13 @@ jobs:
           set -e
           apt-get update -qq > /dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./kl.deb > /dev/null 2>&1
           echo "tool         : $(klayout -v)" >> $T/host.txt
-          for g in submission/*/*.gds; do
+          shopt -s nullglob; n=0
+          for g in ${T%/drc030}/tapeout/*.gds submission/*/*.gds; do n=$((n+1))
             b=$(basename $g .gds); top=${b%%_*}
             echo "gds md5      : $(md5sum $g | cut -d' ' -f1)  $b.gds" >> $T/host.txt
             set +e; klayout -b -r deck.drc -rd input=/w/$g -rd top_cell=$top -rd report1=/w/$T/${b}_drc.lyrdb > $T/${b}_drc.log 2>&1; echo "exit $?" >> $T/${b}_drc.log; set -e
           done
+          [ $n -gt 0 ] || { echo "drc030: no GDS found" >> $T/host.txt; exit 1; }
           EOF
           docker run --rm -v "$PWD":/w -w /w -e T=$T ubuntu:24.04 bash drc030.sh
           sudo chown -R $(id -u):$(id -g) $T; rm -f kl.deb deck.drc drc030.sh
