@@ -13,6 +13,8 @@ set rpt $::env(RUN_DIR)/reports
 foreach f $::env(RTL_FILES) { yosys read_verilog $f }
 yosys hierarchy -check -top $top
 yosys proc
+yosys memory -nomap
+yosys memory_map
 yosys flatten
 yosys opt_clean
 yosys async2sync
