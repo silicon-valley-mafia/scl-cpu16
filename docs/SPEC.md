@@ -1,4 +1,4 @@
-# CPU16 — specification v0.2 (as implemented in rtl/cpu16_core.v)
+# CPU16 — specification v1.0 (as implemented in rtl/cpu16_core.v; ISA unchanged from v0.2)
 
 A 16-bit multi-cycle CPU for the SCL 0.8 µm CP8D process. Program and data live in an external
 SPI SRAM (23LC1024-class, mode 0); the die holds only the core. Clock target 10 MHz.
@@ -29,12 +29,33 @@ SPI SRAM (23LC1024-class, mode 0); the die holds only the core. Clock target 10 
 Pseudo-ops: `li rd, k` = LUI + ORIL; `nop` = 0xE000.
 
 ## Microarchitecture
-FSM FETCH → FWAIT → EXEC → (MEM | SHIFT) → FETCH; HALT is terminal. One SPI transaction per fetch / load / store.
+Classic 5-stage pipeline: **IF → ID → EX → MEM → WB** (v0.2 multi-cycle core archived in `rtl/archive/cpu16_mc_core.v`).
+
+| stage | work |
+|---|---|
+| IF | SPI READ of the word at PC into a fetch buffer |
+| ID | decode; register-file read with write-through bypass from WB; load-use hazard check |
+| EX | forwarding muxes; ALU, barrel shifter, LUI/ORIL/IN; branch/jump resolution; OUT updates gpo/gio |
+| MEM | SPI READ (LW) / WRITE (SW) |
+| WB | register-file write |
+
+Hazards:
+- **Data**: forwarding EX/MEM → EX and MEM/WB → EX; WB → ID bypass for the register-file read.
+- **Load-use**: if the instruction in ID reads the register an LW in EX is loading, one bubble is inserted into EX (IF/ID and PC hold); the value is then forwarded from MEM/WB.
+- **Control**: branches and jumps resolve in EX; a taken branch squashes IF/ID and the fetched word (2-instruction penalty, no prediction).
+- **Structural**: IF and MEM share the single SPI port. The whole pipeline freezes while an access is outstanding; MEM has priority (older instruction).
+- **HALT**: when HALT moves from ID to EX, fetching stops and younger instructions are squashed; `halted` rises when HALT reaches WB, so all older instructions complete.
 
 SPI master: mode 0, SCK = clk/2, 48-bit frame = cmd (03 READ / 02 WRITE) + 24-bit byte address `{7'b0, wordaddr, 1'b0}` + 16 data bits (big-endian).
-MISO sampled on the clock edge that raises SCK; CS_N rises one clock after the last SCK fall. ≈ 98 clocks per access → ≈ 100 kIPS at 10 MHz.
+MISO sampled on the clock edge that raises SCK; CS_N rises one clock after the last SCK fall; ≈ 98 clocks per access. The frame is bit-selected
+straight from the (frozen) pipeline registers; only a 16-bit receive register is kept.
+
+Performance note: every instruction needs one SPI fetch, so throughput stays ≈ 100 kIPS at 10 MHz — the pipeline is here for its hazard
+logic (the learning goal), not for speed. A prefetch/burst fetch path is the natural v1.1 if speed matters.
 
 Reset: rst_n and boot_hold combined (`rst_n & ~boot_hold`), 2-FF synchronised, synchronous reset. gpi0 / gpi1 / gio 2-FF synchronised.
+
+Synthesis (syn3): 2594 cells, 364 flip-flops. Needs the 4 mm pad frame (the 3 mm core cannot place/route it, TUNING_LOG #7, #8, #14).
 
 ## Pins (12 signal pads; reuses the proven I2C-PWM pad slots)
 | pad | cell | signal |
@@ -59,6 +80,6 @@ Reset: rst_n and boot_hold combined (`rst_n & ~boot_hold`), 2-FF synchronised, s
 4. Re-assert BOOT_HOLD and read results back from the SRAM.
 
 ## Verification
-`tools/cpu16.py` = assembler + instruction-set simulator + random program generator. `tb/tb_cpu16.v` runs 6 programs
+`tools/cpu16.py` = assembler + instruction-set simulator + random program generator. `tb/tb_cpu16.v` runs 7 programs incl. `t_hazard`
 (`tb/progs/*.hex`) against an SPI SRAM model and checks every `.exp` line (ISS golden memory + final GPIO).
 Same bench is reused for gate-level simulation (zero-delay + SDF min/typ/max).
