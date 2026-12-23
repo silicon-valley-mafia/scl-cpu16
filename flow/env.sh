@@ -56,7 +56,7 @@ export CLOCK_PERIOD=100          # ns (10 MHz target)
 export PLACE_SITE=CORE
 export PL_TARGET_DENSITY=${PL_TARGET_DENSITY:-0.60}   # must exceed placed utilisation (~48% for CPU16 v1.0 on the 4 mm core)
 # pad frame: FRAME_MM=3 (frame3mmx3mm, opening 304.9..2695.1), 4 (frame4mmx4mm, opening 304.9..3695.1) or 5 (frame5mmx5mm; largest SCL frame)
-export FRAME_MM="${FRAME_MM:-4}"
+export FRAME_MM="${FRAME_MM:-5}"
 export FRAME_GDS="$PADFRAME/pad_frame_gds/frame${FRAME_MM}mmx${FRAME_MM}mm.gds"
 export CHIP_DIE_UM=$((FRAME_MM * 1000))
 # core block: sits inside the frame opening; die = opening - 10 um, same margins at both sizes
@@ -64,7 +64,7 @@ if [ "$FRAME_MM" = 3 ]; then
   export DIE_AREA="${DIE_AREA:-0 0 2380 2380}"       # opening is 2390.2 um
   export CORE_AREA="${CORE_AREA:-110 80 2270 2300}"  # x margin 110 keeps the pdn rings inside the die (80 put VDD at x=-26)
 elif [ "$FRAME_MM" = 5 ]; then
-  export DIE_AREA="${DIE_AREA:-0 0 4380 4380}"       # opening 304.9..4695.1 assumed (same 304.9 inset as 3/4 mm), check frame_dump
+  export DIE_AREA="${DIE_AREA:-0 0 4380 4380}"       # opening 304.9..4695.1 (measured, run frame5)
   export CORE_AREA="${CORE_AREA:-110 80 4270 4300}"
 else
   export DIE_AREA="${DIE_AREA:-0 0 3380 3380}"       # opening is 3390.2 um

@@ -1,4 +1,4 @@
-# chip.py -- assemble the chip: SCL frame (3 or 4 mm, -rd frame_mm=) + digital pad swaps + core block + straps
+# chip.py -- assemble the chip: SCL frame (3, 4 or 5 mm, -rd frame_mm=) + digital pad swaps + core block + straps
 # klayout -b -r flow/chip.py -rd frame_gds= -rd pad_gds= -rd pad_lef= -rd pad_cdl= -rd core_gds= -rd core_def=
 #         -rd core_cdl= -rd out_gds= -rd out_cdl= -rd top= -rd ox= -rd oy=
 # Library pad cells are instanced unmodified from io_pad_cp8d.gds; only the frame's top level is rebuilt.
@@ -34,7 +34,14 @@ SWAP4 = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("
         5: ("IPSH00", {"OUT1": "boot_hold"}), 6: ("IPSH00", {"OUT1": "gpi0"}),
         24: ("OTPD02", {"IN1": "spi_sck"}), 23: ("OTPD02", {"IN1": "spi_cs_n"}), 22: ("OTPD02", {"IN1": "spi_mosi"}),
         21: ("OTPD02", {"IN1": "halted"}), 20: ("OTPD02", {"IN1": "gpo"}), 19: ("IPSH00", {"OUT1": "gpi1"})}
-SWAP = SWAP3 if FMM == 3 else SWAP4
+# 5 mm (frame5mmx5mm, measured): 11 signal slots per edge -> bottom 1..11 at x 350.95 700.95 1050.95 1400.95 2100.95
+#       2450.95 ...; top 23..33 at x 4550.95 ... 350.95 (33 = x 350.95, 28 = x 2450.95); 44 signal slots
+SWAP5 = {1: ("IPSH00", {"OUT1": "clk"}), 2: ("IPSH00", {"OUT1": "rst_n"}), 3: ("IPSH00", {"OUT1": "spi_miso"}),
+        4: ("BPT101", {"CORE1": "gio_in", "IO": "gio_oen", "CORE": "gio_oen"}),
+        5: ("IPSH00", {"OUT1": "boot_hold"}), 6: ("IPSH00", {"OUT1": "gpi0"}),
+        33: ("OTPD02", {"IN1": "spi_sck"}), 32: ("OTPD02", {"IN1": "spi_cs_n"}), 31: ("OTPD02", {"IN1": "spi_mosi"}),
+        30: ("OTPD02", {"IN1": "halted"}), 29: ("OTPD02", {"IN1": "gpo"}), 28: ("IPSH00", {"OUT1": "gpi1"})}
+SWAP = {3: SWAP3, 4: SWAP4, 5: SWAP5}[FMM]
 edge_lo, edge_hi = 304.9, FMM * 1000 - 304.9
 
 def key(t):
